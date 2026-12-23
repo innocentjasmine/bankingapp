@@ -2,7 +2,9 @@
 
 A full-stack banking application built with a **Spring Boot 4.0 / Java 17** backend and an **Angular 21** frontend. It demonstrates core digital banking workflows including JWT authentication with email-OTP MFA, account management, transactions, transfers, simulated bill payments, card management, and activity logging.
 
-> **Status Note:** This repository is a **learning / portfolio project** and is **not production-ready**. External settlement, bill payments, and card issuance are simulated locally, and open P0/P1 issues are tracked in [GitHub Issues](https://github.com/mhnuk2007/bankingapp/issues) (`P0 — Financial and release blockers`, `P1 — Product correctness`, `P2 — Reliability and maintenance`).
+> **Learning project. This application is not production-ready.** Use synthetic data in a disposable environment. Payments, external settlement and card issuance are local simulations. The payment form can submit a different account from the one shown ([#58](https://github.com/mhnuk2007/bankingapp/issues/58)), and scheduled transfers can carry two recipients ([#59](https://github.com/mhnuk2007/bankingapp/issues/59)).
+
+See the [backend guide](bank-backend/README.md) for API and database behavior and the [frontend guide](bank-frontend/README.md) for available screens, build requirements and known limitations.
 
 ## 📂 Project Structure
 
@@ -30,10 +32,10 @@ bankingapp/
 *Note: Redis, Flyway, and Actuator are currently commented out in `bank-backend/pom.xml`. RabbitMQ, MapStruct, Liquibase, and Resilience4j are not active dependencies in this revision.*
 
 ### Frontend (`bank-frontend`)
-* **Framework:** Angular `^21.0.0` (Standalone Components)
-* **State Management:** Angular Signals, RxJS `~7.8.0`
-* **Language:** TypeScript `~5.9.2`
-* **Styling:** Tailwind CSS `^4.1.12`
+
+* **Client** — Angular 21 standalone components, NgRx Signals, RxJS and TypeScript 5.9
+* **Styling** — Tailwind CSS 4 and component styles
+* **Build and tests** — Angular CLI, npm 10.9.3 and Vitest
 
 ## 📊 Capability Matrix
 
@@ -41,23 +43,23 @@ bankingapp/
 | :--- | :--- | :--- |
 | Registration, login, JWT auth, email-OTP MFA, password reset | **Implemented** | Hardening tracked in `#12`, `#13`, `#14`, `#15` (Bearer-header auth; CSRF disabled). |
 | Accounts (`SAVINGS`, `CHECKING`, `BUSINESS`, `STUDENT`, `INVESTMENT`), balance, freeze/unfreeze, close, primary selection | **Implemented** | Lifecycle & currency fixes tracked in `#9`, `#10`, `#18`. |
-| Deposits, withdrawals, internal transfers | **Implemented** | Exact decimal guard, idempotency, and lock ordering tracked in `#4–#8`. |
-| External transfers & bill/utility/merchant payments | **Simulated locally** | Local DB postings only — no clearing/payment-provider settlement (`#11`). |
-| Scheduled & recurring transfers/payments | **Storage only** | Create, list, and cancel endpoints exist; no due-item execution worker yet (`#20`). |
+| Deposits and withdrawals | **API only** | No customer forms. The intended channel for each operation is undecided ([#63](https://github.com/mhnuk2007/bankingapp/issues/63)). |
+| Internal transfers | **Local posting** | Exact amounts, retries and concurrent writes remain open concerns ([#4](https://github.com/mhnuk2007/bankingapp/issues/4), [#6](https://github.com/mhnuk2007/bankingapp/issues/6), [#7](https://github.com/mhnuk2007/bankingapp/issues/7)). |
+| External transfers | **Simulated locally** | A matching number transfers between local accounts. An unmatched number takes a debit-only path that can fail on the bootstrap schema ([#3](https://github.com/mhnuk2007/bankingapp/issues/3), [#11](https://github.com/mhnuk2007/bankingapp/issues/11)). |
+| Beneficiaries | **Implemented** | List, add and delete saved recipients. Concurrent duplicate handling is tracked in [#66](https://github.com/mhnuk2007/bankingapp/issues/66). |
+| Bill, utility and merchant payments | **Simulated locally** | No payment provider is involved. Account selection and amount validation remain open ([#58](https://github.com/mhnuk2007/bankingapp/issues/58), [#46](https://github.com/mhnuk2007/bankingapp/issues/46)). |
+| Scheduled and recurring instructions | **Storage only** | The API stores instructions without executing them ([#20](https://github.com/mhnuk2007/bankingapp/issues/20)). The scheduled payments screen still has placeholder actions ([#51](https://github.com/mhnuk2007/bankingapp/issues/51)). |
 | Statements & transaction exports | **Partial** | DTOs and text/CSV output; real PDF renderer not yet integrated, Excel not implemented (`#16`, `#23`, `#24`). |
 | Disputes & activity logging | **Implemented (basic)** | Dedicated dispute table refactor tracked in `#25`. |
-| Card management (request, activate, block, replace, limits, settings) | **Simulated locally** | PIN schema alignment & security fixes tracked in `#21`, `#22`, `#37`. |
+| Card management | **Simulated locally** | The API supports activation. The client lacks a reachable activation form and has incomplete detail actions ([#21](https://github.com/mhnuk2007/bankingapp/issues/21), [#61](https://github.com/mhnuk2007/bankingapp/issues/61)). |
 | Loans, EMI schedules, credit/overdraft accounts | **Planned** | Not present in this revision. |
 | Flyway migrations, CI pipeline, Actuator readiness | **Planned** | Tracked in `#3`, `#35`. |
 
 ## 🛠️ Getting Started
 
 ### Prerequisites
-* **Java:** JDK 17+
-* **Node.js:** 20+
-* **Maven:** 3.9+ (or use `./mvnw` inside `bank-backend`)
-* **Database:** PostgreSQL 16 (or Docker Compose)
-* **Email testing:** MailHog (included in Docker Compose)
+
+For the container setup, install Docker with Compose. For local development, use JDK 17, the included Maven wrapper, PostgreSQL 16 and MailHog. The [frontend setup](bank-frontend/README.md#getting-started) lists compatible Node.js versions and the current npm dependency conflict ([#60](https://github.com/mhnuk2007/bankingapp/issues/60)).
 
 ### 🐳 Quick Start (Docker Compose)
 
@@ -71,7 +73,7 @@ bankingapp/
    ```bash
    cp .env.example .env
    ```
-   Review and adjust `.env` values as needed (never commit real secrets).
+   Set local values before starting. Use `db` as the PostgreSQL host and keep `SERVER_PORT=8080` to match the container port mapping. Keep `.env` private.
 
 3. **Start the services:**
    ```bash
@@ -88,25 +90,33 @@ bankingapp/
 
 ### 💻 Manual Setup
 
-#### 1. Backend (`bank-backend`)
+Run each block from the repository root in a separate terminal. For the local backend, export the [configuration variables](#configuration) in the shell. Maven does not load the Compose `.env` file automatically.
+
+#### 1. Backend
+
+With MailHog running locally and a disposable PostgreSQL database named `bankappdb` created, set these host overrides alongside the other required variables.
+
 ```bash
 cd bank-backend
-./mvnw clean compile
-./mvnw spring-boot:run
+export DB_URL=jdbc:postgresql://localhost:5432/bankappdb
+export SPRING_MAIL_HOST=localhost
+sh mvnw spring-boot:run
 ```
-Ensure PostgreSQL and MailHog (or an SMTP server) are running and required environment variables are set.
 
-#### 2. Frontend (`bank-frontend`)
+#### 2. Frontend
+
+The locked install currently fails with a peer dependency conflict ([#60](https://github.com/mhnuk2007/bankingapp/issues/60)). See the [frontend guide](bank-frontend/README.md#getting-started) for details before starting the server.
+
 ```bash
 cd bank-frontend
-npm install
-npx ng serve
+npm ci && npm start
 ```
-Open `http://localhost:4200/`.
 
-## ⚙️ Configuration
+Open `http://localhost:4200/` once the server starts.
 
-See `.env.example` for all template variables.
+## Configuration
+
+See [`.env.example`](.env.example) for the Compose template. The host overrides above apply when running Spring Boot outside Docker.
 
 | Variable | Description | Notes |
 | :--- | :--- | :--- |
@@ -124,17 +134,14 @@ See `.env.example` for all template variables.
 
 ## 🧪 Testing
 
-The backend currently includes two tests (`BankBackendApplicationTests` and `ConcurrencyTest`). **Tests are not automatically isolated on H2** — they load `application.properties` and require PostgreSQL, `APP_FRONTEND_URL`, and DB/JWT environment variables (reproducible Testcontainers setup is tracked in [#2](https://github.com/mhnuk2007/bankingapp/issues/2)).
+Run these checks separately from the repository root in a POSIX shell. Backend tests write to the configured PostgreSQL database. Point `DB_URL` at a **disposable test database** first. Frontend tests require a completed dependency installation.
 
 ```bash
-# Backend
-cd bank-backend
-./mvnw test
-
-# Frontend
-cd bank-frontend
-npm test
+(cd bank-backend && sh mvnw test)
+(cd bank-frontend && npm test -- --watch=false)
 ```
+
+The [backend test notes](bank-backend/README.md#testing) explain why the bootstrap schema can reject the user fixture ([#1](https://github.com/mhnuk2007/bankingapp/issues/1), [#2](https://github.com/mhnuk2007/bankingapp/issues/2)). The [frontend test notes](bank-frontend/README.md#scripts-and-tests) describe the failing starter assertion ([#57](https://github.com/mhnuk2007/bankingapp/issues/57)).
 
 ## 🔐 Security Notes
 * Authentication is **stateless JWT via `Authorization: Bearer` headers** (not cookies), which is why CSRF protection is disabled.

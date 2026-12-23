@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy, ViewEncapsulation, computed } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthStore } from '../../store/auth.store';
 import { AuthApiService } from '../../services/auth-api.service';
@@ -10,6 +10,7 @@ import { NotificationService } from '@core/services/notification.service';
     templateUrl: './two-factor.component.html',
     styleUrl: './two-factor.component.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
+    encapsulation: ViewEncapsulation.None
 })
 export class TwoFactorComponent {
     private readonly fb = inject(FormBuilder);
@@ -114,4 +115,4 @@ export class TwoFactorComponent {
         }, 1000);
     }
 }
-import { computed } from '@angular/core';
+

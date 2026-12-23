@@ -1,138 +1,130 @@
-### Get All Payments
-GET http://localhost:8080/api/v1/payments?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
+### Get all payments
+GET http://localhost:8080/api/v1/payments
+Authorization: Bearer {{auth_token}}
 
-### Get Payment
+### Get payment by ID
 GET http://localhost:8080/api/v1/payments/1
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Pay Bill
 POST http://localhost:8080/api/v1/payments/bills
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "accountId": 1,
   "billerName": "Electric Company",
-  "category": "Utilities",
+  "category": "UTILITIES",
   "accountNumber": "123456789",
-  "amount": 100.00,
+  "amount": 150.00,
   "description": "Monthly electric bill"
 }
 
 ### Pay Utility
 POST http://localhost:8080/api/v1/payments/utilities
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "accountId": 1,
-  "providerName": "Water Company",
-  "utilityType": "Water",
-  "meterNumber": "987654321",
-  "amount": 50.00,
-  "description": "Monthly water bill"
+  "providerName": "Water Works",
+  "utilityType": "WATER",
+  "meterNumber": "M-98765",
+  "amount": 45.50,
+  "description": "Water bill"
 }
 
 ### Pay Merchant
 POST http://localhost:8080/api/v1/payments/merchants
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "accountId": 1,
-  "merchantName": "Supermarket",
-  "merchantId": "MERCH123",
-  "category": "Groceries",
+  "merchantName": "SuperMart",
+  "merchantId": "MER-001",
+  "category": "GROCERIES",
   "amount": 200.00,
   "description": "Weekly groceries"
 }
 
 ### Schedule Payment
 POST http://localhost:8080/api/v1/payments/scheduled
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "accountId": 1,
   "paymentType": "BILL",
-  "category": "Utilities",
-  "payeeName": "Electric Company",
-  "payeeAccount": "123456789",
-  "amount": 100.00,
-  "scheduledDate": "2023-12-31",
-  "description": "Scheduled electric bill"
+  "category": "INSURANCE",
+  "payeeName": "SafeLife Insurance",
+  "payeeAccount": "INS-555",
+  "amount": 500.00,
+  "scheduledDate": "2026-03-01",
+  "description": "Car insurance premium"
 }
-
-### Get Scheduled Payments
-GET http://localhost:8080/api/v1/payments/scheduled?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
-
-### Cancel Payment
-POST http://localhost:8080/api/v1/payments/1/cancel
-Authorization: Bearer <access-token>
 
 ### Create Recurring Payment
 POST http://localhost:8080/api/v1/payments/recurring
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "accountId": 1,
   "paymentType": "BILL",
-  "category": "Utilities",
-  "payeeName": "Electric Company",
-  "payeeAccount": "123456789",
-  "amount": 100.00,
+  "category": "SUBSCRIPTION",
+  "payeeName": "Netflix",
+  "payeeAccount": "NET-123",
+  "amount": 15.99,
   "frequency": "MONTHLY",
-  "startDate": "2023-01-01",
-  "endDate": "2023-12-31",
-  "description": "Monthly electric bill"
+  "startDate": "2026-02-01",
+  "description": "Netflix subscription"
 }
+
+### Get Scheduled Payments
+GET http://localhost:8080/api/v1/payments/scheduled
+Authorization: Bearer {{auth_token}}
 
 ### Get Recurring Payments
-GET http://localhost:8080/api/v1/payments/recurring?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
-
-### Cancel Recurring Payment
-POST http://localhost:8080/api/v1/payments/recurring/1/cancel
-Authorization: Bearer <access-token>
-
-### Save Biller
-POST http://localhost:8080/api/v1/payments/billers
-Authorization: Bearer <access-token>
-Content-Type: application/json
-
-{
-  "billerName": "Electric Company",
-  "category": "Utilities",
-  "accountNumber": "123456789",
-  "nickname": "My Electric Bill"
-}
-
-### Get Saved Billers
-GET http://localhost:8080/api/v1/payments/billers?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
-
-### Delete Biller
-DELETE http://localhost:8080/api/v1/payments/billers/1
-Authorization: Bearer <access-token>
+GET http://localhost:8080/api/v1/payments/recurring
+Authorization: Bearer {{auth_token}}
 
 ### Get Payment Receipt
 GET http://localhost:8080/api/v1/payments/1/receipt
-Authorization: Bearer <access-token>
-
-### Get Pending Payments
-GET http://localhost:8080/api/v1/payments/pending?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Get Payment Statistics
 GET http://localhost:8080/api/v1/payments/statistics
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Get Payment Categories
 GET http://localhost:8080/api/v1/payments/categories
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
-### Health Check
-GET http://localhost:8080/api/v1/payments/health
+### Save Biller
+POST http://localhost:8080/api/v1/payments/billers
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{
+  "billerName": "Internet Provider",
+  "category": "TELECOM",
+  "accountNumber": "INT-999",
+  "nickname": "Home Internet"
+}
+
+### Get Saved Billers
+GET http://localhost:8080/api/v1/payments/billers
+Authorization: Bearer {{auth_token}}
+
+### Delete Saved Biller
+DELETE http://localhost:8080/api/v1/payments/billers/1
+Authorization: Bearer {{auth_token}}
+
+### Cancel Payment
+POST http://localhost:8080/api/v1/payments/1/cancel
+Authorization: Bearer {{auth_token}}
+
+### Cancel Recurring Payment
+POST http://localhost:8080/api/v1/payments/recurring/1/cancel
+Authorization: Bearer {{auth_token}}

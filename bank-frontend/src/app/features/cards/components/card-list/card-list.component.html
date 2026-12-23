@@ -1,75 +1,133 @@
-<div class="container mx-auto p-4">
-    <div class="header">
-        <h1 class="text-2xl font-bold mb-4">Cards</h1>
+<div class="container mx-auto px-4 py-8">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">My Cards</h1>
+            <p class="text-gray-600 dark:text-gray-400 mt-1">Manage your debit and credit cards</p>
+        </div>
+        <a routerLink="request" class="btn-primary flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                    clip-rule="evenodd" />
+            </svg>
+            Request New Card
+        </a>
     </div>
 
-    @if (isLoading()) {
-        <div>Loading cards...</div>
-    } @else if (error()) {
-        <div class="text-red-500">{{ error() }}</div>
-    } @else if (cards().length === 0) {
-        <div class="text-gray-600">No cards found.</div>
+    @if (cardStore.loading() && !cardStore.cards().length) {
+    <div class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+    </div>
+    } @else if (cardStore.cards().length === 0) {
+    <div class="text-center py-20 bg-white dark:bg-gray-800 rounded-2xl shadow-sm">
+        <div class="bg-gray-100 dark:bg-gray-700 h-16 w-16 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No cards found</h3>
+        <p class="text-gray-500 dark:text-gray-400 mb-6 max-w-sm mx-auto">You don't have any active cards yet. Request a
+            new card to get started.</p>
+        <a routerLink="request" class="btn-secondary">Request Card</a>
+    </div>
     } @else {
-        <div class="overflow-x-auto">
-            <table class="min-w-full bg-white">
-                <thead class="bg-gray-800 text-white">
-                    <tr>
-                        <th class="w-1/6 py-3 px-4 uppercase font-semibold text-sm">ID</th>
-                        <th class="w-1/5 py-3 px-4 uppercase font-semibold text-sm">Type</th>
-                        <th class="w-1/4 py-3 px-4 uppercase font-semibold text-sm">Card</th>
-                        <th class="w-1/6 py-3 px-4 uppercase font-semibold text-sm">Status</th>
-                        <th class="w-1/6 py-3 px-4 uppercase font-semibold text-sm">Expiry</th>
-                        <th class="w-1/6 py-3 px-4 uppercase font-semibold text-sm">Created</th>
-                    </tr>
-                </thead>
-                <tbody class="text-gray-700">
-                    @for (card of cards(); track card.id) {
-                        <tr>
-                            <td class="w-1/6 py-3 px-4">{{ card.id }}</td>
-                            <td class="w-1/5 py-3 px-4">{{ card.cardType }}</td>
-                            <td class="w-1/4 py-3 px-4">{{ card.maskedCardNumber }}</td>
-                            <td class="w-1/6 py-3 px-4">
-                                <span class="px-2 py-1 font-semibold leading-tight text-green-700 bg-green-100 rounded-sm">
-                                    {{ card.status }}
-                                </span>
-                            </td>
-                            <td class="w-1/6 py-3 px-4">{{ card.expiryDate }}</td>
-                            <td class="w-1/6 py-3 px-4">{{ card.createdAt | date:'short' }}</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @for (card of cardStore.cards(); track card.id) {
+        <a [routerLink]="[card.id]" class="block group relative transition-transform hover:-translate-y-1">
+            <!-- Card Visual -->
+            <div class="relative aspect-[1.586/1] rounded-2xl p-6 text-white shadow-lg overflow-hidden"
+                [style.background]="getCardGradient(card.cardType)">
 
-        <div class="flex justify-between items-center mt-4">
-            <div>
-                <label for="pageSize" class="mr-2">Items per page:</label>
-                <select
-                    id="pageSize"
-                    [value]="pageable().size"
-                    (change)="setPageSize($any($event.target).value)">
-                    <option>10</option>
-                    <option>25</option>
-                    <option>50</option>
-                </select>
+                <!-- Pattern Overlay -->
+                <div class="absolute inset-0 opacity-10">
+                    <svg width="100%" height="100%">
+                        <pattern id="pattern-{{card.id}}" x="0" y="0" width="40" height="40"
+                            patternUnits="userSpaceOnUse">
+                            <circle cx="2" cy="2" r="1" fill="currentColor" />
+                        </pattern>
+                        <rect width="100%" height="100%" [attr.fill]="'url(#pattern-' + card.id + ')'" />
+                    </svg>
+                </div>
+
+                <div class="relative z-10 flex flex-col justify-between h-full">
+                    <div class="flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <span class="text-sm font-medium opacity-80">{{ card.cardType }}</span>
+                            <span class="text-xs opacity-60">Card</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            @if (false) {
+                            <svg class="w-6 h-6 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path
+                                    d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-2.5-2S6 10.62 6 12a2.5 2.5 0 0 0 2.5 2.5z" />
+                                <path d="M4.5 18a5.5 5.5 0 0 1 11-12" />
+                                <path d="M.5 21.5a9.5 9.5 0 0 1 19-19" />
+                            </svg>
+                            }
+                            <span class="font-mono font-bold text-lg italic uppercase">Bank</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <!-- Chip -->
+                            <div
+                                class="w-10 h-8 bg-yellow-400 rounded-md opacity-90 flex items-center justify-center overflow-hidden relative">
+                                <div class="absolute inset-0 border border-yellow-600 rounded-md"></div>
+                                <div class="w-full h-[1px] bg-yellow-600"></div>
+                                <div class="h-full w-[1px] bg-yellow-600 bg-opacity-50"></div>
+                            </div>
+                            <!-- Contactless Icon -->
+                            <svg class="w-6 h-6 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a14 14 0 00-2.833-6.61l-1.54 2.157C1.319 8.01 0 11.234 0 12c0 2.946 .607 6.47 1.761 9.571" />
+                            </svg>
+                        </div>
+
+                        <div class="font-mono text-xl tracking-wider shadow-black drop-shadow-md">
+                            {{ formatCardNumber(card.maskedCardNumber) }}
+                        </div>
+
+                        <div class="flex justify-between items-end">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] uppercase opacity-60">Card Holder</span>
+                                <span class="font-medium tracking-wide uppercase text-sm truncate max-w-[140px]">{{ card.cardholderName }}</span>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span class="text-[10px] uppercase opacity-60">Expires</span>
+                                <span class="font-mono font-medium text-sm">{{ card.expiryDate }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Blocked Overlay -->
+                @if (card.status === 'BLOCKED') {
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-20 flex items-center justify-center">
+                    <div
+                        class="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1 shadow-lg">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        BLOCKED
+                    </div>
+                </div>
+                }
             </div>
-            <div>
-                <span>
-                    Page {{ (pagination()?.number ?? 0) + 1 }} of {{ totalPages() }}
-                </span>
-                <button
-                    class="ml-2 px-3 py-1 border rounded"
-                    [disabled]="pagination()?.first"
-                    (click)="setPage((pagination()?.number ?? 0) - 1)">
-                    Previous
-                </button>
-                <button
-                    class="ml-2 px-3 py-1 border rounded"
-                    [disabled]="pagination()?.last"
-                    (click)="setPage((pagination()?.number ?? 0) + 1)">
-                    Next
-                </button>
+
+            <div class="mt-3 flex justify-between items-center px-1">
+                <div class="flex flex-col">
+                    <span class="text-sm font-medium text-gray-900 dark:text-white">{{ card.cardType }} Card</span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 capitalize">{{ card.status.toLowerCase()
+                        }}</span>
+                </div>
             </div>
-        </div>
+        </a>
+        }
+    </div>
     }
 </div>

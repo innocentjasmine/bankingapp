@@ -29,7 +29,7 @@ export class PaymentReceiptComponent implements OnInit, OnDestroy {
 
         this.isLoading.set(true);
         this.paymentApi.getReceipt(id).subscribe({
-            next: (receipt) => {
+            next: (receipt: PaymentReceiptResponse) => {
                 this.receipt.set(receipt);
                 this.isLoading.set(false);
             },

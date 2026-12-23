@@ -1,212 +1,168 @@
-import { inject, Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiService } from '@core/services/api.service';
+import { environment } from '../../../../environments/environment';
 import {
-    ActivateCardRequest,
-    CardDetailsResponse,
-    CardLimitsResponse,
+    Card,
     CardRequestRequest,
-    CardResponse,
-    CardStatementResponse,
-    CardStatisticsResponse,
-    CardTransactionResponse,
-    CardTypesResponse,
+    ActivateCardRequest,
     ChangePinRequest,
-    MessageResponse,
-    PageCardResponse,
-    PageCardTransactionResponse,
-    Pageable,
     SetCardLimitsRequest,
-} from '@core/models';
-
-export interface GetAllCardsParams {
-    accountId?: number;
-    type?: string;
-    status?: string;
-    pageable: Pageable;
-}
-
-export interface GetCardTransactionsParams {
-    id: number;
-    pageable: Pageable;
-    startDate?: string;
-    endDate?: string;
-}
+    CardLimitsResponse,
+    CardTransactionResponse,
+    CardStatementResponse,
+    CardDetailsResponse,
+    CardStatisticsResponse,
+    CardTypesResponse
+} from '../../../core/models/card.model';
+import { Page, MessageResponse } from '../../../core/models';
 
 @Injectable({
-    providedIn: 'root',
+    providedIn: 'root'
 })
 export class CardApiService {
-    private readonly api = inject(ApiService);
-    private readonly baseUrl = '/cards';
+    private apiUrl = `${environment.apiUrl}/cards`;
+    private http = inject(HttpClient);
 
-    // GET endpoints
-    getAllCards(params: GetAllCardsParams): Observable<PageCardResponse> {
-        const queryParams: Record<string, string | number | string[]> = {
-            page: params.pageable.page,
-            size: params.pageable.size,
-            sort: params.pageable.sort?.length ? params.pageable.sort : ['createdAt,desc'],
-        };
-
-        if (params.accountId) {
-            queryParams['accountId'] = params.accountId;
-        }
-        if (params.type) {
-            queryParams['type'] = params.type;
-        }
-        if (params.status) {
-            queryParams['status'] = params.status;
-        }
-
-        return this.api.get<PageCardResponse>(this.baseUrl, queryParams);
+    // Request new card
+    requestCard(request: CardRequestRequest): Observable<Card> {
+        return this.http.post<Card>(`${this.apiUrl}/request`, request);
     }
 
-    getCard(id: number): Observable<CardResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.get<CardResponse>(`${this.baseUrl}/${id}`);
+    // Get all cards
+    getCards(
+        accountId?: number,
+        type?: string,
+        status?: string,
+        page: number = 0,
+        size: number = 20
+    ): Observable<Page<Card>> {
+        let params = new HttpParams()
+            .set('page', page.toString())
+            .set('size', size.toString())
+            .set('sort', 'createdAt,desc');
+
+        if (accountId) params = params.set('accountId', accountId.toString());
+        if (type) params = params.set('type', type);
+        if (status) params = params.set('status', status);
+
+        return this.http.get<Page<Card>>(this.apiUrl, { params });
     }
 
-    getCardDetails(id: number): Observable<CardDetailsResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.get<CardDetailsResponse>(`${this.baseUrl}/${id}/details`);
+    // Get card by ID
+    getCard(id: number): Observable<Card> {
+        return this.http.get<Card>(`${this.apiUrl}/${id}`);
     }
 
-    getCardLimits(id: number): Observable<CardLimitsResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.get<CardLimitsResponse>(`${this.baseUrl}/${id}/limits`);
+    // Activate card
+    activateCard(id: number, request: ActivateCardRequest): Observable<MessageResponse> {
+        return this.http.post<MessageResponse>(`${this.apiUrl}/${id}/activate`, request);
     }
 
-    getCardStatement(id: number, startDate: string, endDate: string): Observable<CardStatementResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        if (!startDate || !endDate) {
-            throw new Error('Start date and end date are required');
-        }
-        const params: Record<string, string> = { startDate, endDate };
-        return this.api.get<CardStatementResponse>(`${this.baseUrl}/${id}/statement`, params);
-    }
-
-    getCardTransactions(params: GetCardTransactionsParams): Observable<PageCardTransactionResponse> {
-        if (!params.id || Number.isNaN(params.id) || params.id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        const queryParams: Record<string, string | number | string[]> = {
-            page: params.pageable.page,
-            size: params.pageable.size,
-            sort: params.pageable.sort?.length ? params.pageable.sort : ['createdAt,desc'],
-        };
-        if (params.startDate) {
-            queryParams['startDate'] = params.startDate;
-        }
-        if (params.endDate) {
-            queryParams['endDate'] = params.endDate;
-        }
-
-        return this.api.get<PageCardTransactionResponse>(`${this.baseUrl}/${params.id}/transactions`, queryParams);
-    }
-
-    getCardTypes(): Observable<CardTypesResponse> {
-        return this.api.get<CardTypesResponse>(`${this.baseUrl}/types`);
-    }
-
-    getStatistics(startDate?: string, endDate?: string): Observable<CardStatisticsResponse> {
-        const params: Record<string, string> = {};
-        if (startDate) params['startDate'] = startDate;
-        if (endDate) params['endDate'] = endDate;
-        return this.api.get<CardStatisticsResponse>(`${this.baseUrl}/statistics`, params);
-    }
-
-    // POST/PUT/DELETE endpoints
-    requestCard(data: CardRequestRequest): Observable<CardResponse> {
-        return this.api.post<CardResponse>(`${this.baseUrl}/request`, data);
-    }
-
-    activateCard(id: number, data: ActivateCardRequest): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<MessageResponse>(`${this.baseUrl}/${id}/activate`, data);
-    }
-
-    changePin(id: number, data: ChangePinRequest): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<MessageResponse>(`${this.baseUrl}/${id}/change-pin`, data);
-    }
-
+    // Block card
     blockCard(id: number, reason: string): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<MessageResponse>(`${this.baseUrl}/${id}/block?reason=${encodeURIComponent(reason)}`, {});
+        const params = new HttpParams().set('reason', reason);
+        return this.http.post<MessageResponse>(`${this.apiUrl}/${id}/block`, {}, { params });
     }
 
+    // Unblock card
     unblockCard(id: number): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<MessageResponse>(`${this.baseUrl}/${id}/unblock`, {});
+        return this.http.post<MessageResponse>(`${this.apiUrl}/${id}/unblock`, {});
     }
 
+    // Report lost
     reportLost(id: number): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<MessageResponse>(`${this.baseUrl}/${id}/report-lost`, {});
+        return this.http.post<MessageResponse>(`${this.apiUrl}/${id}/report-lost`, {});
     }
 
-    replaceCard(id: number, reason: string): Observable<CardResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.post<CardResponse>(`${this.baseUrl}/${id}/replace?reason=${encodeURIComponent(reason)}`, {});
+    // Replace card
+    replaceCard(id: number, reason: string): Observable<Card> {
+        const params = new HttpParams().set('reason', reason);
+        return this.http.post<Card>(`${this.apiUrl}/${id}/replace`, {}, { params });
     }
 
-    toggleOnlineTransactions(id: number, enabled: boolean): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.put<MessageResponse>(`${this.baseUrl}/${id}/online-transactions?enabled=${enabled}`, {});
+    // Change PIN
+    changePin(id: number, request: ChangePinRequest): Observable<MessageResponse> {
+        return this.http.post<MessageResponse>(`${this.apiUrl}/${id}/change-pin`, request);
     }
 
+    // Set limits
+    setLimits(id: number, request: SetCardLimitsRequest): Observable<CardLimitsResponse> {
+        return this.http.put<CardLimitsResponse>(`${this.apiUrl}/${id}/limits`, request);
+    }
+
+    // Get limits
+    getLimits(id: number): Observable<CardLimitsResponse> {
+        return this.http.get<CardLimitsResponse>(`${this.apiUrl}/${id}/limits`);
+    }
+
+    // Get transactions
+    getTransactions(
+        id: number,
+        startDate?: string,
+        endDate?: string,
+        page: number = 0,
+        size: number = 20
+    ): Observable<Page<CardTransactionResponse>> {
+        let params = new HttpParams()
+            .set('page', page.toString())
+            .set('size', size.toString());
+
+        if (startDate) params = params.set('startDate', startDate);
+        if (endDate) params = params.set('endDate', endDate);
+
+        return this.http.get<Page<CardTransactionResponse>>(`${this.apiUrl}/${id}/transactions`, { params });
+    }
+
+    // Get statement
+    getStatement(id: number, startDate: string, endDate: string): Observable<CardStatementResponse> {
+        const params = new HttpParams()
+            .set('startDate', startDate)
+            .set('endDate', endDate);
+        return this.http.get<CardStatementResponse>(`${this.apiUrl}/${id}/statement`, { params });
+    }
+
+    // Get details (masked) - Wait, details should be unmasked or sensitive
+    getDetails(id: number): Observable<CardDetailsResponse> {
+        return this.http.get<CardDetailsResponse>(`${this.apiUrl}/${id}/details`);
+    }
+
+    // Toggle features
     toggleContactless(id: number, enabled: boolean): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.put<MessageResponse>(`${this.baseUrl}/${id}/contactless?enabled=${enabled}`, {});
+        const params = new HttpParams().set('enabled', enabled.toString());
+        return this.http.put<MessageResponse>(`${this.apiUrl}/${id}/contactless`, {}, { params });
+    }
+
+    toggleOnline(id: number, enabled: boolean): Observable<MessageResponse> {
+        const params = new HttpParams().set('enabled', enabled.toString());
+        return this.http.put<MessageResponse>(`${this.apiUrl}/${id}/online-transactions`, {}, { params });
     }
 
     toggleInternational(id: number, enabled: boolean): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.put<MessageResponse>(`${this.baseUrl}/${id}/international?enabled=${enabled}`, {});
+        const params = new HttpParams().set('enabled', enabled.toString());
+        return this.http.put<MessageResponse>(`${this.apiUrl}/${id}/international`, {}, { params });
     }
 
-    setCardLimits(id: number, data: SetCardLimitsRequest): Observable<CardLimitsResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.put<CardLimitsResponse>(`${this.baseUrl}/${id}/limits`, data);
+    // Statistics
+    getStatistics(startDate?: string, endDate?: string): Observable<CardStatisticsResponse> {
+        let params = new HttpParams();
+        if (startDate) params = params.set('startDate', startDate);
+        if (endDate) params = params.set('endDate', endDate);
+        return this.http.get<CardStatisticsResponse>(`${this.apiUrl}/statistics`, { params });
     }
 
+    // Types
+    getTypes(): Observable<CardTypesResponse> {
+        return this.http.get<CardTypesResponse>(`${this.apiUrl}/types`);
+    }
+
+    // Cancel
     cancelCard(id: number): Observable<MessageResponse> {
-        if (!id || Number.isNaN(id) || id <= 0) {
-            throw new Error('Invalid card ID');
-        }
-        return this.api.delete<MessageResponse>(`${this.baseUrl}/${id}`);
+        return this.http.delete<MessageResponse>(`${this.apiUrl}/${id}`);
     }
 
     // Health check
-    checkHealth(): Observable<string> {
-        return this.api.get<string>(`${this.baseUrl}/health`);
+    health(): Observable<string> {
+        return this.http.get<string>(`${this.apiUrl}/health`, { responseType: 'text' as 'json' });
     }
 }

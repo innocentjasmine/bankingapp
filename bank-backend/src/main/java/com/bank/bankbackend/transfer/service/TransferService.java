@@ -126,6 +126,7 @@ public class TransferService {
         Transfer transfer = new Transfer(
                 sourceAccount.getId(),
                 destinationAccount.getId(),
+                destinationAccount.getAccountNumber(), // Store destination account number
                 "INTERNAL",
                 request.amount(),
                 sourceAccount.getCurrency(),
@@ -162,60 +163,111 @@ public class TransferService {
             throw new IllegalArgumentException("Access denied to source account");
         }
 
-        // Get destination account by account number
-        // Note: We can't easily lock by non-ID field with standard JPA method, 
-        // so we fetch ID first then lock
-        Account destinationAccountTemp = accountRepository.findByAccountNumber(request.toAccountNumber())
-                .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
-        
-        Account destinationAccount = accountRepository.findByIdWithLock(destinationAccountTemp.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
+        // Try to find destination account locally
+        Account destinationAccount = accountRepository.findByAccountNumber(request.toAccountNumber())
+                .orElse(null);
 
-        // Validate accounts
-        validateTransfer(sourceAccount, destinationAccount, request.amount(), "EXTERNAL");
+        if (destinationAccount != null) {
+            // Local transfer logic (P2P)
+            // Lock destination account
+            destinationAccount = accountRepository.findByIdWithLock(destinationAccount.getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
 
-        // Check transfer limit
-        if (request.amount().compareTo(MAX_EXTERNAL_TRANSFER) > 0) {
-            throw new IllegalArgumentException("Amount exceeds external transfer limit of " + MAX_EXTERNAL_TRANSFER);
+            // Validate accounts
+            validateTransfer(sourceAccount, destinationAccount, request.amount(), "EXTERNAL");
+
+            // Check transfer limit
+            if (request.amount().compareTo(MAX_EXTERNAL_TRANSFER) > 0) {
+                throw new IllegalArgumentException("Amount exceeds external transfer limit of " + MAX_EXTERNAL_TRANSFER);
+            }
+
+            // Check daily limit
+            checkDailyLimit(user.getId(), request.amount());
+
+            // Create transfer
+            String reference = generateTransferReference();
+            Transfer transfer = new Transfer(
+                    sourceAccount.getId(),
+                    destinationAccount.getId(),
+                    destinationAccount.getAccountNumber(),
+                    "EXTERNAL",
+                    request.amount(),
+                    sourceAccount.getCurrency(),
+                    reference,
+                    request.description()
+            );
+            transfer.setRecipientName(request.recipientName());
+            transfer.setStatus("COMPLETED");
+            transferRepository.save(transfer);
+
+            // Process transfer immediately
+            processTransfer(transfer, sourceAccount, destinationAccount);
+
+            // Send notification to recipient
+            createNotification(
+                    destinationAccount.getUserId(),
+                    "Transfer Received",
+                    String.format("You received %.2f %s from %s", 
+                            request.amount(), sourceAccount.getCurrency(), user.getUsername()),
+                    "SUCCESS"
+            );
+
+            // Log activity
+            logActivity(user, "EXTERNAL_TRANSFER", 
+                    String.format("External transfer of %.2f %s to account %s", 
+                            request.amount(), sourceAccount.getCurrency(), 
+                            destinationAccount.getAccountNumber()));
+
+            return mapToTransferResponse(transfer);
+
+        } else {
+            // True external transfer (to outside bank)
+            if (!"ACTIVE".equals(sourceAccount.getStatus())) {
+                throw new IllegalArgumentException("Source account is not active");
+            }
+            if (request.amount().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Transfer amount must be positive");
+            }
+            // Check sufficient balance
+            if (sourceAccount.getBalance().compareTo(request.amount()) < 0) {
+                throw new IllegalArgumentException("Insufficient balance");
+            }
+
+            // Check transfer limit
+            if (request.amount().compareTo(MAX_EXTERNAL_TRANSFER) > 0) {
+                throw new IllegalArgumentException("Amount exceeds external transfer limit of " + MAX_EXTERNAL_TRANSFER);
+            }
+
+            // Check daily limit
+            checkDailyLimit(user.getId(), request.amount());
+
+            // Create transfer
+            String reference = generateTransferReference();
+            Transfer transfer = new Transfer(
+                    sourceAccount.getId(),
+                    null, // No local destination account ID
+                    request.toAccountNumber(), // Store external account number
+                    "EXTERNAL",
+                    request.amount(),
+                    sourceAccount.getCurrency(),
+                    reference,
+                    request.description()
+            );
+            transfer.setRecipientName(request.recipientName());
+            transfer.setStatus("COMPLETED"); // In real world, this might be "PENDING" or "PROCESSING"
+            transferRepository.save(transfer);
+
+            // Process debit only
+            processExternalDebit(transfer, sourceAccount);
+
+            // Log activity
+            logActivity(user, "EXTERNAL_TRANSFER_OUT", 
+                    String.format("External transfer of %.2f %s to external account %s", 
+                            request.amount(), sourceAccount.getCurrency(), 
+                            request.toAccountNumber()));
+
+            return mapToTransferResponse(transfer);
         }
-
-        // Check daily limit
-        checkDailyLimit(user.getId(), request.amount());
-
-        // Create transfer
-        String reference = generateTransferReference();
-        Transfer transfer = new Transfer(
-                sourceAccount.getId(),
-                destinationAccount.getId(),
-                "EXTERNAL",
-                request.amount(),
-                sourceAccount.getCurrency(),
-                reference,
-                request.description()
-        );
-        transfer.setRecipientName(request.recipientName());
-        transfer.setStatus("COMPLETED");
-        transferRepository.save(transfer);
-
-        // Process transfer immediately
-        processTransfer(transfer, sourceAccount, destinationAccount);
-
-        // Send notification to recipient
-        createNotification(
-                destinationAccount.getUserId(),
-                "Transfer Received",
-                String.format("You received %.2f %s from %s", 
-                        request.amount(), sourceAccount.getCurrency(), user.getUsername()),
-                "SUCCESS"
-        );
-
-        // Log activity
-        logActivity(user, "EXTERNAL_TRANSFER", 
-                String.format("External transfer of %.2f %s to account %s", 
-                        request.amount(), sourceAccount.getCurrency(), 
-                        destinationAccount.getAccountNumber()));
-
-        return mapToTransferResponse(transfer);
     }
 
     /**
@@ -239,22 +291,26 @@ public class TransferService {
         }
 
         // Get destination account
-        Account destinationAccount;
+        Account destinationAccount = null;
+        String toAccountNumber = request.toAccountNumber();
+
         if (request.toAccountId() != null) {
             // Internal transfer
             destinationAccount = accountRepository.findById(request.toAccountId())
                     .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
-        } else {
-            // External transfer
+            toAccountNumber = destinationAccount.getAccountNumber();
+        } else if (request.toAccountNumber() != null) {
+            // External transfer (try to find local)
             destinationAccount = accountRepository.findByAccountNumber(request.toAccountNumber())
-                    .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
+                    .orElse(null);
         }
 
         // Create scheduled transfer
         String reference = generateTransferReference();
         Transfer transfer = new Transfer(
                 sourceAccount.getId(),
-                destinationAccount.getId(),
+                destinationAccount != null ? destinationAccount.getId() : null,
+                toAccountNumber,
                 request.toAccountId() != null ? "INTERNAL" : "EXTERNAL",
                 request.amount(),
                 sourceAccount.getCurrency(),
@@ -298,7 +354,7 @@ public class TransferService {
         }
 
         // Get destination account
-        Account destinationAccount;
+        Account destinationAccount = null;
         if (request.toAccountId() != null) {
             destinationAccount = accountRepository.findById(request.toAccountId())
                     .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
@@ -596,8 +652,12 @@ public class TransferService {
         Account fromAccount = accountRepository.findById(transfer.getFromAccountId())
                 .orElseThrow(() -> new IllegalArgumentException("Source account not found"));
         
-        Account toAccount = accountRepository.findById(transfer.getToAccountId())
+        String toAccountNumber = transfer.getToAccountNumber();
+        if (transfer.getToAccountId() != null) {
+             Account toAccount = accountRepository.findById(transfer.getToAccountId())
                 .orElseThrow(() -> new IllegalArgumentException("Destination account not found"));
+             toAccountNumber = toAccount.getAccountNumber();
+        }
 
         return new TransferReceiptResponse(
                 transfer.getId(),
@@ -606,7 +666,7 @@ public class TransferService {
                 transfer.getAmount(),
                 transfer.getCurrency(),
                 fromAccount.getAccountNumber(),
-                toAccount.getAccountNumber(),
+                toAccountNumber,
                 transfer.getRecipientName(),
                 transfer.getDescription(),
                 transfer.getStatus(),
@@ -794,6 +854,38 @@ public class TransferService {
     }
 
     /**
+     * Process external debit only
+     */
+    private void processExternalDebit(Transfer transfer, Account source) {
+        // Deduct from source
+        BigDecimal sourceOldBalance = source.getBalance();
+        BigDecimal sourceNewBalance = sourceOldBalance.subtract(transfer.getAmount());
+        source.setBalance(sourceNewBalance);
+        source.setUpdatedAt(LocalDateTime.now());
+        accountRepository.save(source);
+
+        // Create balance history for source
+        createBalanceHistory(source, sourceOldBalance, sourceNewBalance, 
+                "TRANSFER_OUT", "External transfer to " + transfer.getToAccountNumber());
+
+        // Create transaction (only one for sender)
+        createTransaction(source.getId(), "TRANSFER_OUT", transfer.getAmount(), 
+                source.getCurrency(), transfer.getReference() + "_OUT", transfer.getDescription());
+
+        // Get source account owner
+        Account sourceAccountFull = accountRepository.findById(source.getId()).orElseThrow();
+        
+        // Send notification to sender
+        createNotification(
+                sourceAccountFull.getUserId(),
+                "External Transfer Sent",
+                String.format("%.2f %s transferred to external account %s", 
+                        transfer.getAmount(), source.getCurrency(), transfer.getToAccountNumber()),
+                "SUCCESS"
+        );
+    }
+
+    /**
      * Check daily transfer limit
      */
     private void checkDailyLimit(Long userId, BigDecimal amount) {
@@ -825,11 +917,19 @@ public class TransferService {
         Account fromAccount = accountRepository.findById(transfer.getFromAccountId())
                 .orElseThrow(() -> new IllegalArgumentException("Account not found"));
         
-        Account toAccount = accountRepository.findById(transfer.getToAccountId())
-                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
-        
-        if (!fromAccount.getUserId().equals(user.getId()) && !toAccount.getUserId().equals(user.getId())) {
-            throw new IllegalArgumentException("Access denied");
+        // For external transfers, toAccountId might be null
+        if (transfer.getToAccountId() != null) {
+            Account toAccount = accountRepository.findById(transfer.getToAccountId())
+                    .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+            
+            if (!fromAccount.getUserId().equals(user.getId()) && !toAccount.getUserId().equals(user.getId())) {
+                throw new IllegalArgumentException("Access denied");
+            }
+        } else {
+            // Only check sender for external transfers
+            if (!fromAccount.getUserId().equals(user.getId())) {
+                throw new IllegalArgumentException("Access denied");
+            }
         }
     }
 

@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
   position: relative;
   overflow: hidden;
 }
@@ -12,32 +12,65 @@
 .background-pattern {
   position: absolute;
   inset: 0;
-  background-image: 
-    radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
   pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(118, 75, 162, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 60% 80%, rgba(14, 165, 233, 0.08) 0%, transparent 50%);
+}
+
+.background-pattern::before {
+  content: '';
+  position: absolute;
+  top: 10%;
+  left: 15%;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: rgba(102, 126, 234, 0.08);
+  filter: blur(60px);
+  animation: float 8s ease-in-out infinite;
+}
+
+.background-pattern::after {
+  content: '';
+  position: absolute;
+  bottom: 20%;
+  right: 15%;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: rgba(118, 75, 162, 0.08);
+  filter: blur(60px);
+  animation: float 10s ease-in-out infinite reverse;
 }
 
 .login-card {
-  background: white;
-  border-radius: 1.5rem;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--radius-3xl);
   padding: 3rem;
   width: 100%;
   max-width: 460px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 20px 60px rgba(0, 0, 0, 0.4),
+    0 0 80px rgba(102, 126, 234, 0.08);
   position: relative;
   z-index: 1;
-  animation: slideUp 0.5s ease-out;
+  animation: slideUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(30px) scale(0.98);
   }
+
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -47,39 +80,42 @@
 }
 
 .logo-container {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   margin: 0 auto 1.5rem;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 1rem;
+  border-radius: var(--radius-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.35);
+  animation: scaleIn 0.5s ease-out 0.2s both;
 }
 
 .logo-icon {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   color: white;
 }
 
 .login-header h1 {
-  font-size: 2rem;
+  font-size: 1.875rem;
   font-weight: 700;
-  color: #1a202c;
+  color: var(--color-text-primary);
   margin: 0 0 0.5rem;
+  letter-spacing: -0.03em;
 }
 
 .login-header .subtitle {
-  color: #718096;
-  font-size: 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
   margin: 0;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .form-group {
@@ -89,13 +125,14 @@
 }
 
 .form-label {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  color: #2d3748;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.01em;
 }
 
 .required {
-  color: #e53e3e;
+  color: var(--color-danger);
 }
 
 .input-wrapper {
@@ -104,77 +141,86 @@
 
 .form-input {
   width: 100%;
-  padding: 0.875rem 3rem 0.875rem 2.75rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  font-size: 1rem;
-  transition: all 0.2s;
-  background: #f7fafc;
+  padding: 0.8125rem 2.75rem 0.8125rem 2.75rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: 0.9375rem;
+  transition: all var(--transition-base);
+  background: var(--color-bg-secondary);
   box-sizing: border-box;
+  color: var(--color-text-primary);
+  font-family: inherit;
 }
 
 .form-input:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--color-primary);
   background: white;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
 }
 
 .form-input.error {
-  border-color: #fc8181;
-  background: #fff5f5;
+  border-color: var(--color-danger);
+  background: var(--color-danger-light);
 }
 
 .form-input::placeholder {
-  color: #a0aec0;
+  color: var(--color-text-disabled);
 }
 
 .input-icon {
   position: absolute;
-  left: 1rem;
+  left: 0.875rem;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
-  color: #a0aec0;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-muted);
   pointer-events: none;
+}
+
+.form-input:focus~.input-icon,
+.input-wrapper:focus-within .input-icon {
+  color: var(--color-primary);
 }
 
 .password-toggle {
   position: absolute;
-  right: 1rem;
+  right: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
-  color: #718096;
+  color: var(--color-text-muted);
   cursor: pointer;
   padding: 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s;
+  transition: color var(--transition-fast);
+  border-radius: var(--radius-sm);
 }
 
 .password-toggle:hover {
-  color: #667eea;
+  color: var(--color-primary);
 }
 
 .password-toggle svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .error-message {
-  font-size: 0.875rem;
-  color: #e53e3e;
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+  font-weight: 500;
 }
 
 .form-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: -0.5rem;
+  margin-top: -0.25rem;
 }
 
 .checkbox-label {
@@ -182,89 +228,103 @@
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
-  font-size: 0.875rem;
-  color: #4a5568;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }
 
 .checkbox-label input[type='checkbox'] {
   width: 1rem;
   height: 1rem;
   cursor: pointer;
-  accent-color: #667eea;
+  accent-color: var(--color-primary);
+  border-radius: var(--radius-sm);
 }
 
 .forgot-password {
-  font-size: 0.875rem;
-  color: #667eea;
+  font-size: 0.8125rem;
+  color: var(--color-primary);
   cursor: pointer;
   font-weight: 600;
-  transition: color 0.2s;
+  transition: color var(--transition-fast);
   text-decoration: none;
 }
 
 .forgot-password:hover {
-  color: #764ba2;
-  text-decoration: underline;
+  color: var(--color-primary-dark);
 }
 
 .alert {
-  padding: 1rem;
-  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.875rem;
-  animation: slideDown 0.3s ease-out;
+  font-size: 0.8125rem;
+  animation: scaleIn 0.3s ease-out;
 }
 
 .alert-error {
-  background: #fff5f5;
-  color: #c53030;
-  border: 1px solid #feb2b2;
+  background: var(--color-danger-light);
+  color: var(--color-danger);
+  border: 1px solid rgba(239, 68, 68, 0.15);
 }
 
 .alert svg {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  width: 18px;
+  height: 18px;
 }
 
 .submit-button {
   width: 100%;
-  padding: 1rem;
+  padding: 0.875rem;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
-  border-radius: 0.75rem;
-  font-size: 1rem;
+  border-radius: var(--radius-lg);
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--transition-base);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
+  position: relative;
+  overflow: hidden;
+  font-family: inherit;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+}
+
+.submit-button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+  transition: left 0.5s ease;
+}
+
+.submit-button:hover::after {
+  left: 100%;
 }
 
 .submit-button:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.45);
+}
+
+.submit-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
 }
 
 .submit-button:disabled {
-  opacity: 0.7;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -273,8 +333,8 @@
 }
 
 .spinner {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
   border: 2px solid rgba(255, 255, 255, 0.3);
   border-top-color: white;
   border-radius: 50%;
@@ -290,27 +350,27 @@
 .register-link {
   text-align: center;
   margin-top: 2rem;
-  padding-top: 2rem;
-  border-top: 1px solid #e2e8f0;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--color-border-light);
 }
 
 .register-link p {
-  color: #718096;
-  font-size: 0.875rem;
-  margin: 0 0 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  margin: 0 0 0.375rem;
 }
 
 .register-link a {
-  color: #667eea;
+  color: var(--color-primary);
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: color var(--transition-fast);
   text-decoration: none;
+  font-size: 0.875rem;
 }
 
 .register-link a:hover {
-  color: #764ba2;
-  text-decoration: underline;
+  color: var(--color-primary-dark);
 }
 
 /* Responsive */
@@ -318,12 +378,37 @@
   .login-container {
     padding: 1rem;
   }
-  
+
   .login-card {
-    padding: 2rem;
+    padding: 2rem 1.5rem;
+    border-radius: var(--radius-2xl);
   }
 
   .login-header h1 {
-    font-size: 1.75rem;
+    font-size: 1.625rem;
+  }
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }

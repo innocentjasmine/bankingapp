@@ -1,0 +1,82 @@
+<div *ngIf="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+    (click)="closeModal()">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700/50 rounded-2xl shadow-2xl overflow-hidden glass-panel"
+        (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="px-6 py-4 border-b border-slate-700/50 flex justify-between items-center bg-slate-800/30">
+            <h3 class="text-lg font-semibold text-white">Add New Beneficiary</h3>
+            <button type="button" (click)="closeModal()" class="text-slate-400 hover:text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                        clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6">
+            <form [formGroup]="beneficiaryForm" (ngSubmit)="onSubmit()" class="space-y-4">
+
+                <!-- Name -->
+                <div class="space-y-2">
+                    <label for="name" class="block text-sm font-medium text-slate-300">Attributes Name</label>
+                    <input type="text" id="name" formControlName="name"
+                        class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-white placeholder-slate-500 outline-none transition-all"
+                        placeholder="e.g. John Doe">
+                    <div *ngIf="beneficiaryForm.get('name')?.touched && beneficiaryForm.get('name')?.invalid"
+                        class="text-red-400 text-xs mt-1">
+                        Name is required.
+                    </div>
+                </div>
+
+                <!-- Account Number -->
+                <div class="space-y-2">
+                    <label for="accountNumber" class="block text-sm font-medium text-slate-300">Account Number</label>
+                    <input type="text" id="accountNumber" formControlName="accountNumber"
+                        class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-white placeholder-slate-500 outline-none transition-all"
+                        placeholder="e.g. 1234567890">
+                    <div *ngIf="beneficiaryForm.get('accountNumber')?.touched && beneficiaryForm.get('accountNumber')?.invalid"
+                        class="text-red-400 text-xs mt-1">
+                        Account Number is required.
+                    </div>
+                </div>
+
+                <!-- Bank Name -->
+                <div class="space-y-2">
+                    <label for="bankName" class="block text-sm font-medium text-slate-300">Bank Name</label>
+                    <input type="text" id="bankName" formControlName="bankName"
+                        class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-white placeholder-slate-500 outline-none transition-all"
+                        placeholder="e.g. Chase Bank">
+                    <div *ngIf="beneficiaryForm.get('bankName')?.touched && beneficiaryForm.get('bankName')?.invalid"
+                        class="text-red-400 text-xs mt-1">
+                        Bank Name is required.
+                    </div>
+                </div>
+
+                <!-- Nickname -->
+                <div class="space-y-2">
+                    <label for="nickname" class="block text-sm font-medium text-slate-300">Nickname (Optional)</label>
+                    <input type="text" id="nickname" formControlName="nickname"
+                        class="w-full px-4 py-2 bg-slate-800/50 border border-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 text-white placeholder-slate-500 outline-none transition-all"
+                        placeholder="e.g. Rent Payment">
+                </div>
+
+                <!-- Actions -->
+                <div class="pt-4 flex justify-end space-x-3">
+                    <button type="button" (click)="closeModal()"
+                        class="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors border border-slate-700">
+                        Cancel
+                    </button>
+                    <button type="submit" [disabled]="beneficiaryForm.invalid || isLoading()"
+                        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-lg shadow-blue-900/20 transition-colors flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span *ngIf="isLoading()"
+                            class="mr-2 animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                        Save Beneficiary
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,67 +1,37 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CardApiService, GetAllCardsParams } from '../../services/card-api.service';
-import { CardResponse, PageCardResponse, Pageable } from '@core/models';
+import { RouterLink } from '@angular/router';
+import { CardStore } from '../../store/card.store';
 
 @Component({
     selector: 'app-card-list',
     standalone: true,
-    imports: [CommonModule],
+    imports: [CommonModule, RouterLink],
     templateUrl: './card-list.component.html',
     styleUrl: './card-list.component.css',
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CardListComponent implements OnInit {
-    private readonly cardApi = inject(CardApiService);
-    private readonly destroyRef = inject(DestroyRef);
+    protected readonly cardStore = inject(CardStore);
 
-    protected readonly cards = signal<CardResponse[]>([]);
-    protected readonly pagination = signal<PageCardResponse | null>(null);
-    protected readonly isLoading = signal(false);
-    protected readonly error = signal<string | null>(null);
-    protected readonly pageable = signal<Pageable>({ page: 0, size: 10, sort: ['createdAt,desc'] });
-
-    protected readonly totalPages = computed(() => this.pagination()?.totalPages ?? 0);
-
-    ngOnInit(): void {
-        this.loadCards();
+    ngOnInit() {
+        this.cardStore.loadCards({});
     }
 
-    protected loadCards(): void {
-        this.isLoading.set(true);
-        this.error.set(null);
-
-        const params: GetAllCardsParams = {
-            pageable: this.pageable(),
-        };
-
-        this.cardApi
-            .getAllCards(params)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-                next: (response) => {
-                    this.cards.set(response.content ?? []);
-                    this.pagination.set(response);
-                    this.isLoading.set(false);
-                },
-                error: (err: Error) => {
-                    this.error.set(err.message || 'Failed to load cards');
-                    this.isLoading.set(false);
-                },
-            });
+    getCardGradient(type: string): string {
+        return type === 'CREDIT'
+            ? 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)' // Dark / Black for Credit
+            : 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)'; // Blue for Debit
     }
 
-    protected setPage(page: number): void {
-        if (page < 0 || (this.totalPages() > 0 && page >= this.totalPages())) {
-            return;
-        }
-        this.pageable.set({ ...this.pageable(), page });
-        this.loadCards();
+    formatCardNumber(number: string): string {
+        return `**** **** **** ${number.slice(-4)}`;
     }
 
-    protected setPageSize(size: string): void {
-        this.pageable.set({ ...this.pageable(), size: Number(size), page: 0 });
-        this.loadCards();
+    isExpired(expiry: string): boolean {
+        const [month, year] = expiry.split('/').map(Number);
+        const now = new Date();
+        const expiryDate = new Date(2000 + year, month - 1); // Assuming 2-digit year
+        return now > expiryDate;
     }
 }

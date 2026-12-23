@@ -4,41 +4,48 @@
     align-items: center;
     justify-content: center;
     padding: 2rem;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
     position: relative;
-    overflow: hidden;
+    overflow-y: auto;
 }
 
 .background-pattern {
     position: absolute;
     inset: 0;
-    background-image:
-        radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.1) 0%, transparent 50%);
     pointer-events: none;
+    background-image:
+        radial-gradient(ellipse at 80% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 80%, rgba(118, 75, 162, 0.15) 0%, transparent 50%);
 }
 
 .register-card {
-    background: white;
-    border-radius: 1.5rem;
-    padding: 2.5rem;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: var(--radius-3xl);
+    padding: 2.5rem 3rem;
     width: 100%;
-    max-width: 520px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    max-width: 580px;
+    /* Slightly wider than login for 2-col layout */
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        0 20px 60px rgba(0, 0, 0, 0.4),
+        0 0 80px rgba(102, 126, 234, 0.08);
     position: relative;
     z-index: 1;
-    animation: slideUp 0.5s ease-out;
+    margin: 2rem 0;
+    animation: slideUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes slideUp {
     from {
         opacity: 0;
-        transform: translateY(30px);
+        transform: translateY(30px) scale(0.98);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -50,29 +57,31 @@
 .logo-container {
     width: 56px;
     height: 56px;
-    margin: 0 auto 1rem;
+    margin: 0 auto 1.25rem;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 0.875rem;
+    border-radius: var(--radius-2xl);
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.35);
 }
 
 .logo-icon {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     color: white;
 }
 
 .register-header h1 {
     font-size: 1.75rem;
     font-weight: 700;
-    color: #1a202c;
+    color: var(--color-text-primary);
     margin: 0 0 0.5rem;
+    letter-spacing: -0.02em;
 }
 
 .register-header .subtitle {
-    color: #718096;
+    color: var(--color-text-muted);
     font-size: 0.9375rem;
     margin: 0;
 }
@@ -86,7 +95,7 @@
 .form-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1rem;
+    gap: 1.25rem;
 }
 
 .form-group {
@@ -98,11 +107,12 @@
 .form-label {
     font-size: 0.8125rem;
     font-weight: 600;
-    color: #2d3748;
+    color: var(--color-text-secondary);
 }
 
 .required {
-    color: #e53e3e;
+    color: var(--color-danger);
+    margin-left: 2px;
 }
 
 .input-wrapper {
@@ -111,29 +121,42 @@
 
 .form-input {
     width: 100%;
-    padding: 0.75rem 1rem;
-    border: 2px solid #e2e8f0;
-    border-radius: 0.625rem;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
     font-size: 0.9375rem;
-    transition: all 0.2s;
-    background: #f7fafc;
-    box-sizing: border-box;
+    transition: all var(--transition-base);
+    background: var(--color-bg-secondary);
+    color: var(--color-text-primary);
+    font-family: inherit;
 }
 
 .form-input:focus {
     outline: none;
-    border-color: #667eea;
+    border-color: var(--color-primary);
     background: white;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
 }
 
 .form-input.error {
-    border-color: #fc8181;
-    background: #fff5f5;
+    border-color: var(--color-danger);
+    background: var(--color-danger-light);
 }
 
-.form-input::placeholder {
-    color: #a0aec0;
+.input-icon {
+    position: absolute;
+    left: 0.875rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--color-text-muted);
+    pointer-events: none;
+    transition: color var(--transition-fast);
+}
+
+.form-input:focus~.input-icon {
+    color: var(--color-primary);
 }
 
 .password-toggle {
@@ -143,45 +166,52 @@
     transform: translateY(-50%);
     background: none;
     border: none;
-    color: #718096;
+    color: var(--color-text-muted);
     cursor: pointer;
     padding: 0.25rem;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color var(--transition-fast);
 }
 
 .password-toggle:hover {
-    color: #667eea;
-}
-
-.password-toggle svg {
-    width: 18px;
-    height: 18px;
+    color: var(--color-primary);
 }
 
 .error-message {
     font-size: 0.75rem;
-    color: #e53e3e;
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
+.checkbox-group {
+    margin: 0.5rem 0;
 }
 
 .checkbox-label {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: #4a5568;
+    gap: 0.75rem;
     cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+    line-height: 1.4;
 }
 
 .checkbox-label input[type='checkbox'] {
-    width: 1rem;
-    height: 1rem;
-    margin-top: 0.1rem;
-    accent-color: #667eea;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    cursor: pointer;
+    accent-color: var(--color-primary);
+    border-radius: var(--radius-sm);
 }
 
 .checkbox-label a {
-    color: #667eea;
+    color: var(--color-primary);
     text-decoration: none;
+    font-weight: 600;
 }
 
 .checkbox-label a:hover {
@@ -189,24 +219,26 @@
 }
 
 .alert {
-    padding: 0.875rem;
-    border-radius: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-lg);
     display: flex;
-    align-items: center;
-    gap: 0.625rem;
+    align-items: flex-start;
+    gap: 0.75rem;
     font-size: 0.8125rem;
+    animation: scaleIn 0.3s ease-out;
 }
 
 .alert-error {
-    background: #fff5f5;
-    color: #c53030;
-    border: 1px solid #feb2b2;
+    background: var(--color-danger-light);
+    color: var(--color-danger);
+    border: 1px solid rgba(239, 68, 68, 0.15);
 }
 
 .alert svg {
     flex-shrink: 0;
     width: 18px;
     height: 18px;
+    margin-top: 2px;
 }
 
 .submit-button {
@@ -215,80 +247,74 @@
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     border: none;
-    border-radius: 0.625rem;
+    border-radius: var(--radius-lg);
     font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all var(--transition-base);
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    margin-top: 1rem;
+    box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
 }
 
 .submit-button:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.45);
 }
 
 .submit-button:disabled {
-    opacity: 0.7;
+    opacity: 0.6;
     cursor: not-allowed;
-}
-
-.spinner {
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 .login-link {
     text-align: center;
     margin-top: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--color-border-light);
 }
 
 .login-link p {
-    color: #718096;
-    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
     margin: 0 0 0.375rem;
 }
 
 .login-link a {
-    color: #667eea;
+    color: var(--color-primary);
     font-weight: 600;
+    cursor: pointer;
+    transition: color var(--transition-fast);
     text-decoration: none;
 }
 
 .login-link a:hover {
-    color: #764ba2;
-    text-decoration: underline;
+    color: var(--color-primary-dark);
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 @media (max-width: 640px) {
-    .register-container {
-        padding: 1rem;
-    }
-
     .register-card {
-        padding: 1.5rem;
+        padding: 2rem 1.5rem;
+        margin: 1rem 0;
     }
 
     .form-row {
         grid-template-columns: 1fr;
-    }
-
-    .register-header h1 {
-        font-size: 1.5rem;
+        gap: 1.25rem;
     }
 }

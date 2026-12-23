@@ -1,0 +1,111 @@
+<div class="biller-container">
+  <div class="biller-header">
+    <h1>Biller Management</h1>
+  </div>
+
+  <div class="grid-container">
+    <!-- Add Biller Form -->
+    <div class="form-card">
+      <h2 class="card-header">Add a New Biller</h2>
+      <form [formGroup]="billerForm" (ngSubmit)="onSaveBiller()">
+        <div class="form-group">
+          <label for="billerName" class="form-label">Biller Name</label>
+          <input
+            type="text"
+            id="billerName"
+            class="form-control"
+            formControlName="billerName"
+          />
+        </div>
+        <div class="form-group">
+          <label for="billerCategory" class="form-label">Category</label>
+          <select id="billerCategory" class="form-control" formControlName="category">
+            <option value="UTILITY">Utility</option>
+            <option value="INTERNET">Internet</option>
+            <option value="MOBILE">Mobile</option>
+            <option value="CREDIT_CARD">Credit Card</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="billerAccountNumber" class="form-label"
+            >Account / Reference Number</label
+          >
+          <input
+            type="text"
+            id="billerAccountNumber"
+            class="form-control"
+            formControlName="accountNumber"
+          />
+        </div>
+        <div class="form-group">
+          <label for="billerNickname" class="form-label">Nickname (Optional)</label>
+          <input
+            type="text"
+            id="billerNickname"
+            class="form-control"
+            formControlName="nickname"
+          />
+        </div>
+        <button
+          type="submit"
+          class="btn-primary"
+          [disabled]="billerForm.invalid"
+        >
+          Save Biller
+        </button>
+      </form>
+    </div>
+
+    <!-- Saved Billers List -->
+    <div class="list-card">
+      <h2 class="card-header">Saved Billers</h2>
+      @if (isLoading()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading billers...</p>
+        </div>
+      }
+      @if (error()) {
+        <div class="error-state">
+          <p>{{ error() }}</p>
+        </div>
+      }
+      @if (savedBillers().length > 0) {
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nickname</th>
+              <th>Category</th>
+              <th>Account #</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (biller of savedBillers(); track biller.id) {
+            <tr>
+              <td>{{ biller.nickname || biller.billerName }}</td>
+              <td>{{ biller.category }}</td>
+              <td>{{ biller.accountNumber }}</td>
+              <td>
+                <button
+                  class="btn-delete"
+                  (click)="onDeleteBiller(biller.id)"
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @else {
+      <div class="empty-state">
+        <p>No billers have been saved yet.</p>
+      </div>
+      }
+    </div>
+  </div>
+</div>

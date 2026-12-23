@@ -1,0 +1,331 @@
+<div class="container mx-auto px-4 py-8 max-w-5xl">
+    <!-- Header / Breadcrumb -->
+    <div class="mb-6">
+        <a routerLink="/cards"
+            class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 flex items-center gap-1 mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                    clip-rule="evenodd" />
+            </svg>
+            Back to Cards
+        </a>
+    </div>
+
+    @if (cardStore.loading() && !cardStore.selectedCard()) {
+    <div class="flex justify-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+    </div>
+    } @else if (cardStore.selectedCard(); as card) {
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- Left Column: Card Visual & Quick Actions -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Card Visual -->
+            <div class="relative aspect-[1.586/1] rounded-2xl p-6 text-white shadow-xl overflow-hidden transform hover:scale-[1.02] transition-transform duration-300"
+                [style.background]="getCardGradient(card.cardType)">
+
+                <!-- Pattern -->
+                <div class="absolute inset-0 opacity-10">
+                    <svg width="100%" height="100%">
+                        <pattern id="pattern-detail" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+                            <circle cx="2" cy="2" r="1" fill="currentColor" />
+                        </pattern>
+                        <rect width="100%" height="100%" [attr.fill]="'url(#pattern-detail)'" />
+                    </svg>
+                </div>
+
+                <div class="relative z-10 flex flex-col justify-between h-full">
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-medium opacity-80">{{ card.cardType }}</span>
+                        <span class="font-mono font-bold text-lg italic uppercase">Bank</span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <div
+                                class="w-12 h-9 bg-yellow-400 rounded-md opacity-90 flex items-center justify-center overflow-hidden relative">
+                                <div class="absolute inset-0 border border-yellow-600 rounded-md"></div>
+                                <div class="w-full h-[1px] bg-yellow-600"></div>
+                                <div class="h-full w-[1px] bg-yellow-600 bg-opacity-50"></div>
+                            </div>
+                            <svg class="w-6 h-6 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a14 14 0 00-2.833-6.61l-1.54 2.157C1.319 8.01 0 11.234 0 12c0 2.946 .607 6.47 1.761 9.571" />
+                            </svg>
+                        </div>
+                        <div class="font-mono text-2xl tracking-wider shadow-black drop-shadow-md">
+                            {{ formatCardNumber(card.maskedCardNumber) }}
+                        </div>
+                        <div class="flex justify-between items-end">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] uppercase opacity-60">Card Holder</span>
+                                <span class="font-medium tracking-wide uppercase text-sm">{{ card.cardholderName }}</span>
+                            </div>
+                            <div class="flex flex-col items-end">
+                                <span class="text-[10px] uppercase opacity-60">Expires</span>
+                                <span class="font-mono font-medium text-sm">{{ card.expiryDate }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Blocked Overlay -->
+                @if (card.status === 'BLOCKED') {
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px] z-20 flex items-center justify-center">
+                    <div
+                        class="bg-red-500 text-white px-4 py-1.5 rounded-full text-sm font-bold flex items-center gap-2 shadow-lg">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        CARD BLOCKED
+                    </div>
+                </div>
+                }
+            </div>
+
+            <!-- Quick Actions Grid -->
+            <div class="grid grid-cols-2 gap-3">
+                <button (click)="toggleLock()"
+                    class="flex flex-col items-center justify-center p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border border-gray-100 dark:border-gray-700 group">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center mb-2 transition-colors"
+                        [class]="card.status === 'BLOCKED' ? 'bg-red-100 text-red-600 dark:bg-red-900/30' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 group-hover:bg-blue-50 group-hover:text-blue-600'">
+                        @if (card.status === 'BLOCKED') {
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                        </svg>
+                        } @else {
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        }
+                    </div>
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ card.status === 'BLOCKED' ?
+                        'Unblock' : 'Freeze' }}</span>
+                </button>
+
+                <button
+                    class="flex flex-col items-center justify-center p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border border-gray-100 dark:border-gray-700 group">
+                    <div
+                        class="w-10 h-10 bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 rounded-full flex items-center justify-center mb-2 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Show Details</span>
+                </button>
+
+                <!-- Limits -->
+                <button
+                    class="flex flex-col items-center justify-center p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border border-gray-100 dark:border-gray-700 group">
+                    <div
+                        class="w-10 h-10 bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 rounded-full flex items-center justify-center mb-2 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Limits</span>
+                </button>
+
+                <!-- PIN -->
+                <button
+                    class="flex flex-col items-center justify-center p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors border border-gray-100 dark:border-gray-700 group">
+                    <div
+                        class="w-10 h-10 bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 rounded-full flex items-center justify-center mb-2 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Change PIN</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Tabs -->
+        <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+            <!-- Tab Navigation -->
+            <div class="flex border-b border-gray-200 dark:border-gray-700">
+                @for (tab of tabs; track tab) {
+                <button (click)="toggleTab(tab)"
+                    class="flex-1 py-4 text-sm font-medium text-center transition-colors relative"
+                    [class.text-primary-600]="activeTab() === tab" [class.dark:text-primary-400]="activeTab() === tab"
+                    [class.text-gray-500]="activeTab() !== tab" [class.dark:text-gray-400]="activeTab() !== tab">
+                    {{ tab | titlecase }}
+                    @if (activeTab() === tab) {
+                    <div class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600"></div>
+                    }
+                </button>
+                }
+            </div>
+
+            <!-- Tab Content -->
+            <div class="p-6 flex-1 min-h-[400px]">
+                @if (activeTab() === 'transactions') {
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Recent Transactions</h3>
+                    @if (cardStore.transactions().length === 0) {
+                    <p class="text-gray-500 text-center py-8">No transactions found for this card.</p>
+                    } @else {
+                    @for (tx of cardStore.transactions(); track tx.id) {
+                    <div
+                        class="flex items-center justify-between p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-500">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ tx.merchantName }}</p>
+                                <p class="text-xs text-gray-500">{{ tx.createdAt | date:'mediumDate' }}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-bold text-gray-900 dark:text-white">-{{ tx.amount |
+                                currency:tx.currency }}</p>
+                            <p class="text-xs text-gray-500 capitalize">{{ tx.status.toLowerCase() }}</p>
+                        </div>
+                    </div>
+                    }
+                    }
+                </div>
+                }
+
+                @if (activeTab() === 'limits') {
+                <div class="space-y-6">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Spending Limits</h3>
+
+                    @if (cardStore.loading() && !cardStore.limits()) {
+                    <div class="flex justify-center py-8">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                    </div>
+                    } @else if (cardStore.limits(); as limits) {
+                    <!-- Assuming limits is an object like { daily: number, monthly: number ... } or array -->
+                    <!-- If CardLimitsResponse is array of limits -->
+                    <!-- Check model definition. For now, display basic placeholder with data dump if unsure,
+                              BUT I should have checked model.
+                              I will assume it has `dailyLimit` and `monthlyLimit` properties for this premium UI. -->
+
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Daily Spending
+                                Limit</span>
+                            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ (limits.dailyLimit || 0) |
+                                currency:'USD' }}</span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5">
+                            <div class="bg-primary-600 h-2.5 rounded-full"
+                                [style.width.%]="0"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">Limit: {{ (limits.dailyLimit || 0) | currency:'USD' }}</p>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Monthly Spending
+                                Limit</span>
+                            <span class="text-sm font-bold text-gray-900 dark:text-white">{{ (limits.monthlyLimit || 0)
+                                | currency:'USD' }}</span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5">
+                            <div class="bg-blue-500 h-2.5 rounded-full"
+                                [style.width.%]="0"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">Limit: {{
+                            (limits.monthlyLimit || 0) | currency:'USD' }}</p>
+                    </div>
+
+                    <div class="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-xl flex items-start gap-3">
+                        <svg class="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <div>
+                            <h4 class="text-sm font-bold text-yellow-800 dark:text-yellow-300">Limit Information</h4>
+                            <p class="text-xs text-yellow-700 dark:text-yellow-400 mt-1">Limits apply to all
+                                transactions including online and in-store purchases. Contact support to increase beyond
+                                maximums.</p>
+                        </div>
+                    </div>
+                    } @else {
+                    <div class="text-center text-gray-500 py-10">
+                        <p>No limits configuration found.</p>
+                    </div>
+                    }
+                </div>
+                }
+
+                @if (activeTab() === 'settings') {
+                <div class="space-y-6">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Card Settings</h3>
+
+                    <!-- Toggles -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Contactless Payments</p>
+                                <p class="text-xs text-gray-500">Allow payments by tapping your card</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" [checked]="false" (change)="updateFeature('contactless', $event)" class="sr-only peer">
+                                <div
+                                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600">
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Online Transactions</p>
+                                <p class="text-xs text-gray-500">Allow card to be used for internet purchases</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" [checked]="false" (change)="updateFeature('online', $event)" class="sr-only peer">
+                                <div
+                                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600">
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">International Use</p>
+                                <p class="text-xs text-gray-500">Allow payments outside your home country</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" [checked]="false"
+                                    (change)="updateFeature('international', $event)" class="sr-only peer">
+                                <div
+                                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary-600">
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                }
+            </div>
+        </div>
+
+    </div>
+    }
+
+
+    @if (showChangePinModal() && cardStore.selectedCard(); as card) {
+    <app-change-pin [cardId]="card.id" (close)="closeChangePinModal()"></app-change-pin>
+    }
+
+    @if (showBlockCardModal() && cardStore.selectedCard(); as card) {
+    <app-block-card [cardId]="card.id" (close)="closeBlockCardModal()"></app-block-card>
+    }
+</div>

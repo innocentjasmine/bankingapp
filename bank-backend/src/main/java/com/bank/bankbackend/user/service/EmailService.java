@@ -30,4 +30,9 @@ public interface EmailService {
     void sendMfaEnabledEmail(String email);
 
     void sendMfaDisabledEmail(String email);
+
+    /**
+     * Send card PIN email
+     */
+    void sendCardPinEmail(String to, String cardType, String last4Digits, String pin);
 }

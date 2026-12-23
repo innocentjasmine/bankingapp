@@ -22,3 +22,7 @@ export interface PaginatedResponse<T> {
     first: boolean;
     last: boolean;
 }
+
+export interface MessageResponse {
+    message: string;
+}

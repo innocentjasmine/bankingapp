@@ -1,0 +1,183 @@
+<div class="payment-container">
+  <div class="payment-header">
+    <h1>Scheduled & Recurring Payments</h1>
+  </div>
+
+  <nav class="tab-nav">
+    <button
+      class="tab-link"
+      [class.active]="selectedTab() === 'scheduled'"
+      (click)="selectTab('scheduled')"
+    >
+      One-Time Scheduled
+    </button>
+    <button
+      class="tab-link"
+      [class.active]="selectedTab() === 'recurring'"
+      (click)="selectTab('recurring')"
+    >
+      Recurring
+    </button>
+  </nav>
+
+  <!-- Scheduled Payments Tab -->
+  @if (selectedTab() === 'scheduled') {
+  <div class="tab-content">
+    <h2 class="section-header">Schedule a New One-Time Payment</h2>
+    <form [formGroup]="scheduledForm" (ngSubmit)="onSchedulePayment()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="scheduledTo" class="form-label">To Account</label>
+          <input
+            type="text"
+            id="scheduledTo"
+            class="form-control"
+            formControlName="payeeAccount"
+          />
+        </div>
+        <div class="form-group">
+          <label for="scheduledAmount" class="form-label">Amount</label>
+          <input
+            type="number"
+            id="scheduledAmount"
+            class="form-control"
+            formControlName="amount"
+          />
+        </div>
+        <div class="form-group">
+          <label for="scheduledDate" class="form-label">Date</label>
+          <input
+            type="date"
+            id="scheduledDate"
+            class="form-control"
+            formControlName="scheduledDate"
+          />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="scheduledDesc" class="form-label">Description</label>
+        <input
+          type="text"
+          id="scheduledDesc"
+          class="form-control"
+          formControlName="description"
+        />
+      </div>
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="scheduledForm.invalid"
+      >
+        Schedule Payment
+      </button>
+    </form>
+
+    <div class="payment-list">
+      <h2 class="section-header">Upcoming Scheduled Payments</h2>
+      @if (scheduledPayments().length > 0) {
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>To</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of scheduledPayments(); track payment.id) {
+            <tr>
+              <td>{{ payment.payeeName }}</td>
+              <td>{{ payment.amount | currency : payment.currency }}</td>
+              <td>{{ payment.scheduledDate | date : 'mediumDate' }}</td>
+              <td>{{ payment.status }}</td>
+              <td>
+                <button class="btn-cancel" (click)="onCancelPayment(payment.id)">
+                  Cancel
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @else {
+      <div class="empty-state">
+        <p>No upcoming scheduled payments.</p>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- Recurring Payments Tab -->
+  @if (selectedTab() === 'recurring') {
+  <div class="tab-content">
+    <h2 class="section-header">Create a New Recurring Payment</h2>
+    <form [formGroup]="recurringForm" (ngSubmit)="onCreateRecurringPayment()">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="recurringTo" class="form-label">To Account</label>
+                <input type="text" id="recurringTo" class="form-control" formControlName="payeeAccount">
+            </div>
+            <div class="form-group">
+                <label for="recurringAmount" class="form-label">Amount</label>
+                <input type="number" id="recurringAmount" class="form-control" formControlName="amount">
+            </div>
+            <div class="form-group">
+                <label for="recurringFreq" class="form-label">Frequency</label>
+                <select id="recurringFreq" class="form-control" formControlName="frequency">
+                    <option value="WEEKLY">Weekly</option>
+                    <option value="MONTHLY">Monthly</option>
+                    <option value="QUARTERLY">Quarterly</option>
+                    <option value="YEARLY">Yearly</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="recurringStartDate" class="form-label">Start Date</label>
+                <input type="date" id="recurringStartDate" class="form-control" formControlName="startDate">
+            </div>
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="recurringForm.invalid">Create Recurring Payment</button>
+    </form>
+
+    <div class="payment-list">
+        <h2 class="section-header">Active Recurring Payments</h2>
+        @if(recurringPayments().length > 0) {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>To</th>
+                            <th>Amount</th>
+                            <th>Frequency</th>
+                            <th>Next Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for(payment of recurringPayments(); track payment.id) {
+                            <tr>
+                                <td>{{ payment.payeeName }}</td>
+                                <td>{{ payment.amount | currency:payment.currency }}</td>
+                                <td>{{ payment.frequency }}</td>
+                                <td>{{ payment.nextExecutionDate | date:'mediumDate' }}</td>
+                                <td>
+                                    <button class="btn-cancel" (click)="onCancelRecurringPayment(payment.id)">Cancel</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        } @else {
+            <div class="empty-state">
+                <p>No active recurring payments.</p>
+            </div>
+        }
+    </div>
+  </div>
+  }
+</div>

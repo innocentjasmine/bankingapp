@@ -1,0 +1,33 @@
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h1>Payments</h1>
+  </div>
+
+  <div class="actions-card">
+    <h2 class="card-header">Quick Actions</h2>
+    <div class="actions-grid">
+      <a [routerLink]="['/payments/make-payment']" class="action-link">
+        <span class="action-title">Make a Payment</span>
+        <span class="action-description"
+          >Pay for utilities, bills, and merchants.</span
+        >
+      </a>
+      <a [routerLink]="['/payments/scheduled']" class="action-link">
+        <span class="action-title">Scheduled & Recurring</span>
+        <span class="action-description"
+          >Manage future and automatic payments.</span
+        >
+      </a>
+      <a [routerLink]="['/payments/billers']" class="action-link">
+        <span class="action-title">Manage Billers</span>
+        <span class="action-description">Add and view your saved billers.</span>
+      </a>
+      <a [routerLink]="['/payments/history']" class="action-link">
+        <span class="action-title">Payment History</span>
+        <span class="action-description"
+          >View all your past transactions.</span
+        >
+      </a>
+    </div>
+  </div>
+</div>

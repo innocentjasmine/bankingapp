@@ -1,0 +1,178 @@
+<div class="payment-container">
+  <div class="payment-header">
+    <h1>Make a Payment</h1>
+  </div>
+
+  <nav class="tab-nav">
+    <button
+      class="tab-link"
+      [class.active]="selectedTab() === 'utility'"
+      (click)="selectTab('utility')"
+    >
+      Utility
+    </button>
+    <button
+      class="tab-link"
+      [class.active]="selectedTab() === 'bill'"
+      (click)="selectTab('bill')"
+    >
+      Bill
+    </button>
+    <button
+      class="tab-link"
+      [class.active]="selectedTab() === 'merchant'"
+      (click)="selectTab('merchant')"
+    >
+      Merchant
+    </button>
+  </nav>
+
+  <div class="tab-content">
+    @if (isLoading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Processing payment...</p>
+      </div>
+    }
+    @if (error()) {
+      <div class="error-state">
+        <p>{{ error() }}</p>
+      </div>
+    }
+
+    <!-- Utility Payment Form -->
+    @if (selectedTab() === 'utility') {
+    <form [formGroup]="utilityForm" (ngSubmit)="onUtilitySubmit()">
+      <div class="form-group">
+        <label for="accountId" class="form-label">From Account</label>
+        <select id="accountId" class="form-control" formControlName="accountId">
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ account.nickname || account.accountNumber }} - {{ account.balance | number:'1.2-2' }} {{ account.currency }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="utilityProvider" class="form-label">Provider Name</label>
+        <input
+          type="text"
+          id="utilityProvider"
+          class="form-control"
+          formControlName="providerName"
+        />
+      </div>
+      <div class="form-group">
+        <label for="utilityType" class="form-label">Utility Type</label>
+        <select id="utilityType" class="form-control" formControlName="utilityType">
+          <option value="ELECTRICITY">Electricity</option>
+          <option value="GAS">Gas</option>
+          <option value="WATER">Water</option>
+          <option value="INTERNET">Internet</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="meterNumber" class="form-label">Meter/Consumer Number</label>
+        <input
+          type="text"
+          id="meterNumber"
+          class="form-control"
+          formControlName="meterNumber"
+        />
+      </div>
+      <div class="form-group">
+        <label for="utilityAmount" class="form-label">Amount</label>
+        <input
+          type="number"
+          id="utilityAmount"
+          class="form-control"
+          formControlName="amount"
+        />
+      </div>
+      <button type="submit" class="btn-primary" [disabled]="utilityForm.invalid">
+        Pay Utility Bill
+      </button>
+    </form>
+    }
+
+    <!-- Bill Payment Form -->
+    @if (selectedTab() === 'bill') {
+    <form [formGroup]="billForm" (ngSubmit)="onBillSubmit()">
+        <div class="form-group">
+          <label for="accountId" class="form-label">From Account</label>
+          <select id="accountId" class="form-control" formControlName="accountId">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.nickname || account.accountNumber }} - {{ account.balance | number:'1.2-2' }} {{ account.currency }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="savedBiller" class="form-label">Select Saved Biller</label>
+          <select id="savedBiller" class="form-control" formControlName="savedBiller" (change)="onBillerSelected($event)">
+            <option value="">-- Select a biller --</option>
+            @for (biller of savedBillers(); track biller.id) {
+              <option [value]="biller.id">{{ biller.nickname || biller.billerName }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+            <label for="billerName" class="form-label">Biller Name</label>
+            <input type="text" id="billerName" class="form-control" formControlName="billerName">
+        </div>
+        <div class="form-group">
+            <label for="billCategory" class="form-label">Category</label>
+            <input type="text" id="billCategory" class="form-control" formControlName="category">
+        </div>
+        <div class="form-group">
+            <label for="billAccountNumber" class="form-label">Account Number</label>
+            <input type="text" id="billAccountNumber" class="form-control" formControlName="accountNumber">
+        </div>
+        <div class="form-group">
+            <label for="billAmount" class="form-label">Amount</label>
+            <input type="number" id="billAmount" class="form-control" formControlName="amount">
+        </div>
+        <div class="form-group">
+          <label class="form-check-label">
+            <input type="checkbox" class="form-check-input" formControlName="saveBiller">
+            Save this biller for future payments
+          </label>
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="billForm.invalid">Pay Bill</button>
+    </form>
+    }
+
+    <!-- Merchant Payment Form -->
+    @if (selectedTab() === 'merchant') {
+    <form [formGroup]="merchantForm" (ngSubmit)="onMerchantSubmit()">
+        <div class="form-group">
+          <label for="accountId" class="form-label">From Account</label>
+          <select id="accountId" class="form-control" formControlName="accountId">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.nickname || account.accountNumber }} - {{ account.balance | number:'1.2-2' }} {{ account.currency }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+            <label for="merchantName" class="form-label">Merchant Name</label>
+            <input type="text" id="merchantName" class="form-control" formControlName="merchantName">
+        </div>
+        <div class="form-group">
+            <label for="merchantId" class="form-label">Merchant ID</label>
+            <input type="text" id="merchantId" class="form-control" formControlName="merchantId">
+        </div>
+        <div class="form-group">
+            <label for="merchantCategory" class="form-label">Category</label>
+            <select id="merchantCategory" class="form-control" formControlName="category">
+                <option value="ONLINE_SHOPPING">Online Shopping</option>
+                <option value="RESTAURANT">Restaurant</option>
+                <option value="TRAVEL">Travel</option>
+                <option value="OTHER">Other</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="merchantAmount" class="form-label">Amount</label>
+            <input type="number" id="merchantAmount" class="form-control" formControlName="amount">
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="merchantForm.invalid">Pay Merchant</button>
+    </form>
+    }
+  </div>
+</div>

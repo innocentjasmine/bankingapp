@@ -24,17 +24,16 @@ export interface AuthResponse {
     role?: string;
 }
 
-export interface OtpVerifyRequest {
+export interface VerifyOtpRequest {
     sessionId: string;
     otp: string;
 }
 
+/** @deprecated Use VerifyOtpRequest instead */
+export type OtpVerifyRequest = VerifyOtpRequest;
+
 export interface VerifyEmailRequest {
     verificationToken: string;
-}
-
-export interface MessageResponse {
-    message: string;
 }
 
 export interface ResetPasswordRequest {

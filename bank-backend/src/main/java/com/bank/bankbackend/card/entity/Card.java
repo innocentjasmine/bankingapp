@@ -30,7 +30,7 @@ public class Card {
     @Column(nullable = false, length = 3)
     private String cvv;
 
-    @Column(nullable = false, length = 4)
+    @Column(nullable = false, length = 255)
     private String pin;
 
     @Column(name = "expiry_date", nullable = false)
@@ -70,11 +70,12 @@ public class Card {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public Card(Long accountId, String cardType, String cardNumber, String cvv, YearMonth expiryDate) {
+    public Card(Long accountId, String cardType, String cardNumber, String cvv, String pin, YearMonth expiryDate) {
         this.accountId = accountId;
         this.cardType = cardType;
         this.cardNumber = cardNumber;
         this.cvv = cvv;
+        this.pin = pin;
         this.expiryDate = expiryDate;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();

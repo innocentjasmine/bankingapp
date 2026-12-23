@@ -1,0 +1,89 @@
+<div class="container mx-auto px-4 py-8 max-w-2xl">
+    <div class="mb-8">
+        <a routerLink="/cards"
+            class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300 flex items-center gap-1 mb-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                    d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                    clip-rule="evenodd" />
+            </svg>
+            Back to Cards
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Request New Card</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-1">Order a new physical or virtual card linked to your account.
+        </p>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm p-6 md:p-8">
+        <form [formGroup]="requestForm" (ngSubmit)="onSubmit()" class="space-y-6">
+
+            <!-- Account Selection -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Select Account
+                </label>
+                <select formControlName="accountId"
+                    class="block w-full rounded-lg border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-indigo-500 focus:border-indigo-500 p-2.5">
+                    <option value="" disabled selected>Choose an account</option>
+                    @for (account of accountStore.accounts(); track account.id) {
+                    <option [value]="account.id">
+                        {{ account.accountNumber }} - {{ account.accountType }} ({{ account.balance |
+                        currency:account.currency }})
+                    </option>
+                    }
+                </select>
+                @if (requestForm.get('accountId')?.touched && requestForm.get('accountId')?.invalid) {
+                <p class="mt-1 text-sm text-red-600 dark:text-red-400">Please select an account.</p>
+                }
+            </div>
+
+            <!-- Card Type -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Card Type
+                </label>
+                <div class="grid grid-cols-2 gap-4">
+                    @for (type of cardTypes; track type) {
+                    <label
+                        class="relative flex items-center justify-between p-4 bg-white dark:bg-gray-700 border rounded-xl cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
+                        [class.border-indigo-500]="requestForm.get('cardType')?.value === type"
+                        [class.ring-2]="requestForm.get('cardType')?.value === type"
+                        [class.ring-indigo-500]="requestForm.get('cardType')?.value === type">
+                        <div class="flex items-center">
+                            <input type="radio" formControlName="cardType" [value]="type"
+                                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                            <span class="ml-3 font-medium text-gray-900 dark:text-white">
+                                {{ type | titlecase }} Card
+                            </span>
+                        </div>
+                    </label>
+                    }
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-4 flex items-center justify-end gap-3 border-t border-gray-200 dark:border-gray-700 mt-6">
+                <a routerLink="/cards"
+                    class="px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                    Cancel
+                </a>
+                <button type="submit" [disabled]="requestForm.invalid || isSubmitting()"
+                    class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg focus:ring-4 focus:ring-indigo-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
+                    @if (isSubmitting()) {
+                    <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none"
+                        viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4">
+                        </circle>
+                        <path class="opacity-75" fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                        </path>
+                    </svg>
+                    Processing...
+                    } @else {
+                    Request Card
+                    }
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

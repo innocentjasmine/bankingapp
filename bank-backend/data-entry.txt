@@ -1,41 +1,24 @@
 -- =============================================================================
--- BANKING APP — SEED / DUMMY DATA
+-- BANKING APP — FRESH SEED DATA
 -- PostgreSQL 15+  |  Spring Boot 4 Banking Application
 -- =============================================================================
--- Tables (19 total, inserted in FK-dependency order):
---   1.  users
---   2.  user_settings
---   3.  user_activities
---   4.  notifications
---   5.  accounts
---   6.  balance_history
---   7.  beneficiaries
---   8.  cards
---   9.  card_transactions
---  10.  transactions
---  11.  transfers
---  12.  recurring_transfers
---  13.  loans
---  14.  payments
---  15.  saved_billers
---  16.  recurring_payments
---  17.  fixed_deposits
---  18.  audit_logs
--- =============================================================================
--- NOTES
---   • Passwords are BCrypt-hashed (cost 12) representations of "Password123".
---   • card_number / cvv are dummy values — never use real card numbers.
---   • All monetary amounts use DECIMAL(15,2) or DECIMAL(19,2) as per schema.
---   • Run the entire file inside a single transaction for atomicity.
+-- INSTRUCTIONS:
+-- 1. Stop the application.
+-- 2. Drop/Recreate the database (or let Hibernate create tables on startup).
+-- 3. Start the application (so tables are created).
+-- 4. Run this entire script in your SQL tool (pgAdmin, DBeaver, etc.).
 -- =============================================================================
 
--- Ensure we start fresh
-ROLLBACK;
 BEGIN;
 
 -- -----------------------------------------------------------------------------
+-- SCHEMA ADJUSTMENTS (Just in case Hibernate didn't catch it)
+-- -----------------------------------------------------------------------------
+-- Ensure to_account_id allows NULL for external transfers
+ALTER TABLE transfers ALTER COLUMN to_account_id DROP NOT NULL;
+
+-- -----------------------------------------------------------------------------
 -- 1. USERS
---    Depends on: nothing
 -- -----------------------------------------------------------------------------
 INSERT INTO users (
     id, username, email, password,
@@ -44,36 +27,36 @@ INSERT INTO users (
     role, active, email_verified, mfa_enabled,
     created_at, updated_at
 ) VALUES
--- Admin user
+-- Admin user: Mohan Lal
 (
     1,
     'mohan_lal',
     'mohan.lal@bankingapp.com',
-    '$2a$12$EfVdN20nFRvDwCBU6hcTfO5jlb/nXR57FZ4pvpwucQ88Rd9Q7O5Ne',   -- Password123
+    '$2a$12$WApznUPhDubNEGz3WcN0muXQEDN7mEOBfMnO0mC3LGFhMEvMBYQ/a',   -- Password123!
     'Mohan', 'Lal',
     '+1-555-0101', '1985-03-15',
     '742 Evergreen Terrace', 'Springfield', 'Illinois', 'USA', '62701',
     'ADMIN', true, true, true,
     '2026-01-10 09:00:00', '2026-02-02 14:30:00'
 ),
--- Regular customer – active, verified
+-- Regular customer: Sunny Chauhan
 (
     2,
     'sunny_chauhan',
     'sunny.chauhan@email.com',
-    '$2a$12$EfVdN20nFRvDwCBU6hcTfO5jlb/nXR57FZ4pvpwucQ88Rd9Q7O5Ne',
+    '$2a$12$WApznUPhDubNEGz3WcN0muXQEDN7mEOBfMnO0mC3LGFhMEvMBYQ/a',
     'Sunny', 'Chauhan',
     '+1-555-0202', '1990-07-22',
     '221B Baker Street', 'London', 'Greater London', 'UK', 'NW1 6XE',
     'CUSTOMER', true, true, false,
     '2026-01-12 10:00:00', '2026-02-03 08:15:00'
 ),
--- Regular customer – 2FA enabled, one failed attempt
+-- Regular customer: Honey Chauhan
 (
     3,
     'honey_chauhan',
     'honey.chauhan@email.com',
-    '$2a$12$EfVdN20nFRvDwCBU6hcTfO5jlb/nXR57FZ4pvpwucQ88Rd9Q7O5Ne',
+    '$2a$12$WApznUPhDubNEGz3WcN0muXQEDN7mEOBfMnO0mC3LGFhMEvMBYQ/a',
     'Honey', 'Chauhan',
     '+1-555-0303', '1995-11-08',
     '1600 Pennsylvania Ave NW', 'Washington', 'District of Columbia', 'USA', '20500',
@@ -83,7 +66,6 @@ INSERT INTO users (
 
 -- -----------------------------------------------------------------------------
 -- 2. USER_SETTINGS
---    Depends on: users
 -- -----------------------------------------------------------------------------
 INSERT INTO user_settings (
     id, user_id,
@@ -99,7 +81,6 @@ INSERT INTO user_settings (
 
 -- -----------------------------------------------------------------------------
 -- 3. USER_ACTIVITIES
---    Depends on: users
 -- -----------------------------------------------------------------------------
 INSERT INTO user_activities (
     id, user_id, action, description,
@@ -114,7 +95,6 @@ INSERT INTO user_activities (
 
 -- -----------------------------------------------------------------------------
 -- 4. NOTIFICATIONS
---    Depends on: users
 -- -----------------------------------------------------------------------------
 INSERT INTO notifications (
     id, user_id, type, title, message,
@@ -129,8 +109,6 @@ INSERT INTO notifications (
 
 -- -----------------------------------------------------------------------------
 -- 5. ACCOUNTS
---    Depends on: users
---    IDs chosen to match downstream FK references throughout the file.
 -- -----------------------------------------------------------------------------
 INSERT INTO accounts (
     id, account_number, user_id, account_type,
@@ -183,7 +161,6 @@ INSERT INTO accounts (
 
 -- -----------------------------------------------------------------------------
 -- 6. BALANCE_HISTORY
---    Depends on: accounts
 -- -----------------------------------------------------------------------------
 INSERT INTO balance_history (
     id, account_id,
@@ -198,15 +175,8 @@ INSERT INTO balance_history (
 (6, 5, 80000.00,120000.00, 'DEPOSIT',      'Year-end bonus deposit',           '2026-01-18 08:00:00');
 
 -- -----------------------------------------------------------------------------
--- 7. BENEFICIARIES
---    Depends on: users
--- -----------------------------------------------------------------------------
--- NOTE: The 'beneficiaries' table does not exist in the provided entity classes.
--- Skipping insert for 'beneficiaries'.
-
--- -----------------------------------------------------------------------------
--- 8. CARDS
---    Depends on: accounts
+-- 7. CARDS
+--    Note: expiry_date uses 'YYYY-MM-01' format for YearMonth compatibility
 -- -----------------------------------------------------------------------------
 INSERT INTO cards (
     id, card_number, account_id, card_type,
@@ -272,8 +242,7 @@ INSERT INTO cards (
 );
 
 -- -----------------------------------------------------------------------------
--- 9. CARD_TRANSACTIONS
---    Depends on: cards
+-- 8. CARD_TRANSACTIONS
 -- -----------------------------------------------------------------------------
 INSERT INTO card_transactions (
     id, card_id,
@@ -288,8 +257,7 @@ INSERT INTO card_transactions (
 (6, 5, 'Tmall Online Shop',    'PURCHASE',  899.00, 'CNY', 'COMPLETED', '2026-01-20 16:20:00');
 
 -- -----------------------------------------------------------------------------
--- 10. TRANSACTIONS
---     Depends on: accounts
+-- 9. TRANSACTIONS
 -- -----------------------------------------------------------------------------
 INSERT INTO transactions (
     id, account_id, transaction_type,
@@ -354,8 +322,7 @@ INSERT INTO transactions (
 );
 
 -- -----------------------------------------------------------------------------
--- 11. TRANSFERS
---     Depends on: accounts
+-- 10. TRANSFERS
 -- -----------------------------------------------------------------------------
 INSERT INTO transfers (
     id, from_account_id, to_account_id,
@@ -386,8 +353,7 @@ INSERT INTO transfers (
 );
 
 -- -----------------------------------------------------------------------------
--- 12. RECURRING_TRANSFERS
---     Depends on: accounts
+-- 11. RECURRING_TRANSFERS
 -- -----------------------------------------------------------------------------
 INSERT INTO recurring_transfers (
     id, from_account_id, to_account_id,
@@ -422,15 +388,7 @@ INSERT INTO recurring_transfers (
 );
 
 -- -----------------------------------------------------------------------------
--- 13. LOANS
---     Depends on: users, accounts
--- -----------------------------------------------------------------------------
--- NOTE: The 'loans' table does not exist in the provided entity classes.
--- Skipping insert for 'loans'.
-
--- -----------------------------------------------------------------------------
--- 14. PAYMENTS
---     Depends on: accounts
+-- 12. PAYMENTS
 -- -----------------------------------------------------------------------------
 INSERT INTO payments (
     id, account_id,
@@ -469,8 +427,7 @@ INSERT INTO payments (
 );
 
 -- -----------------------------------------------------------------------------
--- 15. SAVED_BILLERS
---     Depends on: users
+-- 13. SAVED_BILLERS
 -- -----------------------------------------------------------------------------
 INSERT INTO saved_billers (
     id, user_id,
@@ -485,8 +442,7 @@ INSERT INTO saved_billers (
 (6, 3, 'Shanghai Electric',    'UTILITY',  'SE-99999-SH',   'Electric',    '2026-01-15 08:05:00');
 
 -- -----------------------------------------------------------------------------
--- 16. RECURRING_PAYMENTS
---     Depends on: accounts
+-- 14. RECURRING_PAYMENTS
 -- -----------------------------------------------------------------------------
 INSERT INTO recurring_payments (
     id, account_id,
@@ -525,94 +481,34 @@ INSERT INTO recurring_payments (
 );
 
 -- -----------------------------------------------------------------------------
--- 17. FIXED_DEPOSITS
---     Depends on: users, accounts
+-- 15. BENEFICIARIES
 -- -----------------------------------------------------------------------------
--- NOTE: The 'fixed_deposits' table does not exist in the provided entity classes.
--- Skipping insert for 'fixed_deposits'.
+INSERT INTO beneficiaries (
+    id, user_id, name, account_number, bank_name, nickname, created_at
+) VALUES
+(1, 1, 'Emily Adams', 'EXT00000101', 'Chase Bank', 'Mom', '2026-01-11 10:00:00'),
+(2, 1, 'Tom Harris', 'EXT00000102', 'Wells Fargo', 'Tom', '2026-01-12 11:00:00'),
+(3, 2, 'James Doe', 'EXT00000201', 'Barclays', 'Dad', '2026-01-13 09:00:00'),
+(4, 3, 'Li Wei', 'EXT00000301', 'Bank of China', 'Sister', '2026-01-15 08:00:00');
 
 -- -----------------------------------------------------------------------------
--- 18. AUDIT_LOGS
---     Depends on: users (nullable)
--- -----------------------------------------------------------------------------
--- NOTE: The 'audit_logs' table does not exist in the provided entity classes.
--- Skipping insert for 'audit_logs'.
-
--- -----------------------------------------------------------------------------
--- Commit everything atomically.
--- -----------------------------------------------------------------------------
-COMMIT;
-
--- =============================================================================
--- Quick verification - run after seeding:
---   SELECT table_name, count
---   FROM (
---     SELECT 'users'               AS table_name, COUNT(*) AS count FROM users
---     UNION ALL SELECT 'user_settings',        COUNT(*) FROM user_settings
---     UNION ALL SELECT 'user_activities',      COUNT(*) FROM user_activities
---     UNION ALL SELECT 'notifications',        COUNT(*) FROM notifications
---     UNION ALL SELECT 'accounts',             COUNT(*) FROM accounts
---     UNION ALL SELECT 'balance_history',      COUNT(*) FROM balance_history
---     UNION ALL SELECT 'cards',                COUNT(*) FROM cards
---     UNION ALL SELECT 'card_transactions',    COUNT(*) FROM card_transactions
---     UNION ALL SELECT 'transactions',         COUNT(*) FROM transactions
---     UNION ALL SELECT 'transfers',            COUNT(*) FROM transfers
---     UNION ALL SELECT 'recurring_transfers',  COUNT(*) FROM recurring_transfers
---     UNION ALL SELECT 'payments',             COUNT(*) FROM payments
---     UNION ALL SELECT 'saved_billers',        COUNT(*) FROM saved_billers
---     UNION ALL SELECT 'recurring_payments',   COUNT(*) FROM recurring_payments
---   ) AS counts
---   ORDER BY table_name;
--- =============================================================================
-
--- =============================================================================
--- SEQUENCE CORRECTION SCRIPT
+-- SEQUENCE CORRECTION
 -- Resets auto-increment sequences to the max(id) + 1 for all seeded tables
--- Run this after seeding data to prevent "duplicate key value" errors
--- =============================================================================
-
-BEGIN;
-
--- Reset users sequence
+-- -----------------------------------------------------------------------------
 SELECT setval('users_id_seq', (SELECT MAX(id) FROM users));
-
--- Reset user_settings sequence
 SELECT setval('user_settings_id_seq', (SELECT MAX(id) FROM user_settings));
-
--- Reset user_activities sequence
 SELECT setval('user_activities_id_seq', (SELECT MAX(id) FROM user_activities));
-
--- Reset notifications sequence
 SELECT setval('notifications_id_seq', (SELECT MAX(id) FROM notifications));
-
--- Reset accounts sequence
 SELECT setval('accounts_id_seq', (SELECT MAX(id) FROM accounts));
-
--- Reset balance_history sequence
 SELECT setval('balance_history_id_seq', (SELECT MAX(id) FROM balance_history));
-
--- Reset cards sequence
 SELECT setval('cards_id_seq', (SELECT MAX(id) FROM cards));
-
--- Reset card_transactions sequence
 SELECT setval('card_transactions_id_seq', (SELECT MAX(id) FROM card_transactions));
-
--- Reset transactions sequence
 SELECT setval('transactions_id_seq', (SELECT MAX(id) FROM transactions));
-
--- Reset transfers sequence
 SELECT setval('transfers_id_seq', (SELECT MAX(id) FROM transfers));
-
--- Reset recurring_transfers sequence
 SELECT setval('recurring_transfers_id_seq', (SELECT MAX(id) FROM recurring_transfers));
-
--- Reset payments sequence
 SELECT setval('payments_id_seq', (SELECT MAX(id) FROM payments));
-
--- Reset saved_billers sequence
 SELECT setval('saved_billers_id_seq', (SELECT MAX(id) FROM saved_billers));
-
--- Reset recurring_payments sequence
 SELECT setval('recurring_payments_id_seq', (SELECT MAX(id) FROM recurring_payments));
+SELECT setval('beneficiaries_id_seq', (SELECT MAX(id) FROM beneficiaries));
 
 COMMIT;

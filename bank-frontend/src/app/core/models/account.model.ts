@@ -14,6 +14,8 @@ export interface Account {
     updatedAt?: string;
 }
 
+export type AccountResponse = Account;
+
 export interface CreateAccountRequest {
     accountType: string;
     currency: string;

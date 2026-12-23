@@ -17,6 +17,7 @@ import com.bank.bankbackend.user.entity.User;
 import com.bank.bankbackend.user.entity.UserActivity;
 import com.bank.bankbackend.user.repository.NotificationRepository;
 import com.bank.bankbackend.user.repository.UserActivityRepository;
+import com.bank.bankbackend.user.service.EmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
@@ -36,6 +37,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -57,9 +59,10 @@ public class CardService {
     private final NotificationRepository notificationRepository;
     private final UserActivityRepository userActivityRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     // Card configuration
-    private static final Random random = new Random();
+    private static final SecureRandom random = new SecureRandom();
     private static final BigDecimal DEFAULT_DAILY_LIMIT = new BigDecimal("5000.00");
     private static final BigDecimal DEFAULT_MONTHLY_LIMIT = new BigDecimal("50000.00");
     private static final BigDecimal DEFAULT_ATM_LIMIT = new BigDecimal("2000.00");
@@ -76,7 +79,8 @@ public class CardService {
             BalanceHistoryRepository balanceHistoryRepository,
             NotificationRepository notificationRepository,
             UserActivityRepository userActivityRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            EmailService emailService
     ) {
         this.cardRepository = cardRepository;
         this.cardTransactionRepository = cardTransactionRepository;
@@ -86,6 +90,7 @@ public class CardService {
         this.notificationRepository = notificationRepository;
         this.userActivityRepository = userActivityRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
     /**
@@ -124,6 +129,7 @@ public class CardService {
         // Generate card details
         String cardNumber = generateCardNumber();
         String cvv = generateCVV();
+        String pin = generatePin();
         YearMonth expiryDate = YearMonth.now().plusYears(3);
 
         // Create card
@@ -132,6 +138,7 @@ public class CardService {
                 request.cardType(),
                 cardNumber,
                 cvv,
+                passwordEncoder.encode(pin), // Store hashed PIN
                 expiryDate
         );
         card.setCardholderName(user.getFirstName() + " " + user.getLastName());
@@ -144,6 +151,9 @@ public class CardService {
         card.setPosLimit(DEFAULT_POS_LIMIT);
         
         cardRepository.save(card);
+
+        // Send PIN via email
+        emailService.sendCardPinEmail(user.getEmail(), request.cardType(), cardNumber.substring(12), pin);
 
         // Send notification
         createNotification(
@@ -160,6 +170,10 @@ public class CardService {
                         request.cardType(), account.getAccountNumber()));
 
         return mapToCardResponse(card);
+    }
+
+    private String generatePin() {
+        return String.format("%04d", random.nextInt(10000));
     }
 
     /**
@@ -250,8 +264,13 @@ public class CardService {
             throw new IllegalArgumentException("Invalid CVV");
         }
 
-        // Set PIN
-        card.setPin(passwordEncoder.encode(request.pin()));
+        // Verify temporary PIN
+        if (!passwordEncoder.matches(request.temporaryPin(), card.getPin())) {
+            throw new IllegalArgumentException("Invalid temporary PIN");
+        }
+
+        // Set new PIN
+        card.setPin(passwordEncoder.encode(request.newPin()));
         card.setStatus("ACTIVE");
         cardRepository.save(card);
 
@@ -570,6 +589,7 @@ public class CardService {
         // Generate new card details
         String cardNumber = generateCardNumber();
         String cvv = generateCVV();
+        String pin = generatePin();
         YearMonth expiryDate = YearMonth.now().plusYears(3);
 
         // Create replacement card
@@ -578,6 +598,7 @@ public class CardService {
                 oldCard.getCardType(),
                 cardNumber,
                 cvv,
+                passwordEncoder.encode(pin), // Store hashed PIN
                 expiryDate
         );
         newCard.setCardholderName(oldCard.getCardholderName());
@@ -587,6 +608,9 @@ public class CardService {
         newCard.setAtmLimit(oldCard.getAtmLimit());
         newCard.setPosLimit(oldCard.getPosLimit());
         cardRepository.save(newCard);
+
+        // Send PIN via email
+        emailService.sendCardPinEmail(user.getEmail(), oldCard.getCardType(), cardNumber.substring(12), pin);
 
         // Send notification
         createNotification(

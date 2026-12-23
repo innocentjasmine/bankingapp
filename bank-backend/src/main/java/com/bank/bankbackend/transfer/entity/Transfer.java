@@ -3,12 +3,10 @@ package com.bank.bankbackend.transfer.entity;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "transfers")
-
 public class Transfer {
 
     @Id
@@ -18,8 +16,11 @@ public class Transfer {
     @Column(name = "from_account_id", nullable = false)
     private Long fromAccountId;
 
-    @Column(name = "to_account_id", nullable = false)
+    @Column(name = "to_account_id")
     private Long toAccountId;
+
+    @Column(name = "to_account_number", length = 20)
+    private String toAccountNumber;
 
     @Column(name = "transfer_type", nullable = false, length = 20)
     private String transferType; // INTERNAL, EXTERNAL
@@ -48,10 +49,11 @@ public class Transfer {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public Transfer(Long fromAccountId, Long toAccountId, String transferType, 
+    public Transfer(Long fromAccountId, Long toAccountId, String toAccountNumber, String transferType, 
                    BigDecimal amount, String currency, String reference, String description) {
         this.fromAccountId = fromAccountId;
         this.toAccountId = toAccountId;
+        this.toAccountNumber = toAccountNumber;
         this.transferType = transferType;
         this.amount = amount;
         this.currency = currency;
@@ -91,6 +93,14 @@ public class Transfer {
 
     public void setToAccountId(Long toAccountId) {
         this.toAccountId = toAccountId;
+    }
+
+    public String getToAccountNumber() {
+        return toAccountNumber;
+    }
+
+    public void setToAccountNumber(String toAccountNumber) {
+        this.toAccountNumber = toAccountNumber;
     }
 
     public String getTransferType() {
@@ -171,6 +181,7 @@ public class Transfer {
                 "id=" + id +
                 ", fromAccountId=" + fromAccountId +
                 ", toAccountId=" + toAccountId +
+                ", toAccountNumber='" + toAccountNumber + '\'' +
                 ", transferType='" + transferType + '\'' +
                 ", amount=" + amount +
                 ", currency='" + currency + '\'' +

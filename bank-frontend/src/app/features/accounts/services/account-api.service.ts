@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from '@core/services/api.service';
 import {
     Account,
+    AccountResponse,
     CreateAccountRequest,
     UpdateAccountRequest,
     AccountSummaryResponse,
@@ -36,22 +37,22 @@ export class AccountApiService {
         return this.api.get<PageAccountResponse>(this.baseUrl, queryParams);
     }
 
-    createAccount(data: CreateAccountRequest): Observable<Account> {
-        return this.api.post<Account>(this.baseUrl, data);
+    createAccount(data: CreateAccountRequest): Observable<AccountResponse> {
+        return this.api.post<AccountResponse>(this.baseUrl, data);
     }
 
-    getAccount(id: number): Observable<Account> {
+    getAccount(id: number): Observable<AccountResponse> {
         if (!id || Number.isNaN(id) || id <= 0) {
             throw new Error('Invalid account ID');
         }
-        return this.api.get<Account>(`${this.baseUrl}/${id}`);
+        return this.api.get<AccountResponse>(`${this.baseUrl}/${id}`);
     }
 
-    updateAccount(id: number, data: UpdateAccountRequest): Observable<Account> {
+    updateAccount(id: number, data: UpdateAccountRequest): Observable<AccountResponse> {
         if (!id || Number.isNaN(id) || id <= 0) {
             throw new Error('Invalid account ID');
         }
-        return this.api.patch<Account>(`${this.baseUrl}/${id}`, data);
+        return this.api.patch<AccountResponse>(`${this.baseUrl}/${id}`, data);
     }
 
     closeAccount(id: number): Observable<MessageResponse> {

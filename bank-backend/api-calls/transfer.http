@@ -1,104 +1,120 @@
-### Get All Transfers
-GET http://localhost:8080/api/v1/transfers?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
+### Get all transfers
+GET http://localhost:8080/api/v1/transfers
+Authorization: Bearer {{auth_token}}
 
-### Get Transfer
+### Get transfer by ID
 GET http://localhost:8080/api/v1/transfers/1
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Internal Transfer
 POST http://localhost:8080/api/v1/transfers/internal
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "fromAccountId": 1,
   "toAccountId": 2,
   "amount": 100.00,
-  "description": "Transfer to savings"
+  "description": "Savings transfer"
 }
 
 ### External Transfer
 POST http://localhost:8080/api/v1/transfers/external
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "fromAccountId": 1,
-  "toAccountNumber": "1234567890",
+  "toAccountNumber": "2000000001",
   "amount": 50.00,
-  "recipientName": "John Doe",
-  "description": "Payment for services"
-}
-
-### Verify Account
-POST http://localhost:8080/api/v1/transfers/verify-account
-Authorization: Bearer <access-token>
-Content-Type: application/json
-
-{
-  "accountNumber": "1234567890"
+  "recipientName": "Jane Smith",
+  "description": "Dinner payment"
 }
 
 ### Scheduled Transfer
 POST http://localhost:8080/api/v1/transfers/scheduled
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "fromAccountId": 1,
   "toAccountId": 2,
-  "amount": 100.00,
-  "scheduledDate": "2023-12-31",
-  "description": "Scheduled transfer"
+  "amount": 200.00,
+  "scheduledDate": "2026-03-01",
+  "description": "Future savings"
 }
-
-### Get Scheduled Transfers
-GET http://localhost:8080/api/v1/transfers/scheduled?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
-
-### Cancel Transfer
-POST http://localhost:8080/api/v1/transfers/1/cancel
-Authorization: Bearer <access-token>
 
 ### Recurring Transfer
 POST http://localhost:8080/api/v1/transfers/recurring
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
 {
   "fromAccountId": 1,
   "toAccountId": 2,
-  "amount": 100.00,
+  "amount": 50.00,
   "frequency": "MONTHLY",
-  "startDate": "2023-01-01",
-  "endDate": "2023-12-31",
+  "startDate": "2026-02-01",
   "description": "Monthly savings"
 }
 
+### Get Pending Transfers
+GET http://localhost:8080/api/v1/transfers/pending
+Authorization: Bearer {{auth_token}}
+
+### Get Scheduled Transfers
+GET http://localhost:8080/api/v1/transfers/scheduled
+Authorization: Bearer {{auth_token}}
+
 ### Get Recurring Transfers
-GET http://localhost:8080/api/v1/transfers/recurring?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
+GET http://localhost:8080/api/v1/transfers/recurring
+Authorization: Bearer {{auth_token}}
+
+### Cancel Transfer
+POST http://localhost:8080/api/v1/transfers/1/cancel
+Authorization: Bearer {{auth_token}}
 
 ### Cancel Recurring Transfer
 POST http://localhost:8080/api/v1/transfers/recurring/1/cancel
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Get Transfer Receipt
 GET http://localhost:8080/api/v1/transfers/1/receipt
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
-### Get Pending Transfers
-GET http://localhost:8080/api/v1/transfers/pending?pageable.page=0&pageable.size=10
-Authorization: Bearer <access-token>
+### Verify Account
+POST http://localhost:8080/api/v1/transfers/verify-account
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{
+  "accountNumber": "2000000001"
+}
 
 ### Get Transfer Statistics
 GET http://localhost:8080/api/v1/transfers/statistics
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
 ### Get Transfer Limits
 GET http://localhost:8080/api/v1/transfers/limits
-Authorization: Bearer <access-token>
+Authorization: Bearer {{auth_token}}
 
-### Health Check
-GET http://localhost:8080/api/v1/transfers/health
+### Get Beneficiaries
+GET http://localhost:8080/api/v1/beneficiaries
+Authorization: Bearer {{auth_token}}
+
+### Add Beneficiary
+POST http://localhost:8080/api/v1/beneficiaries
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "accountNumber": "1234567890",
+  "bankName": "Chase Bank",
+  "nickname": "My Friend"
+}
+
+### Delete Beneficiary
+DELETE http://localhost:8080/api/v1/beneficiaries/1
+Authorization: Bearer {{auth_token}}

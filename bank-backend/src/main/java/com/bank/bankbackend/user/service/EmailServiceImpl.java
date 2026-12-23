@@ -160,4 +160,24 @@ public class EmailServiceImpl implements EmailService {
         );
         mailSender.send(message);
     }
+
+    @Override
+    public void sendCardPinEmail(String to, String cardType, String last4Digits, String pin) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(fromEmail);
+        message.setTo(to);
+        message.setSubject("Your New Card PIN");
+        message.setText(String.format(
+                "Hello,\n\n" +
+                "Your new %s card ending in %s has been created.\n\n" +
+                "Your PIN is: %s\n\n" +
+                "Please keep this PIN secure and do not share it with anyone.\n" +
+                "You can change this PIN at any time through our banking portal.\n\n" +
+                "Best regards,\n" +
+                "Bank Team",
+                cardType, last4Digits, pin
+        ));
+
+        mailSender.send(message);
+    }
 }

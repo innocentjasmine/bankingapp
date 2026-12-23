@@ -11,11 +11,13 @@ import {
   RecurringTransferRequest,
   ScheduledTransferRequest
 } from '@core/models';
+import { BeneficiarySelectorComponent } from '../beneficiary-selector/beneficiary-selector.component';
+import { Beneficiary } from '@core/models/beneficiary.model';
 
 @Component({
   selector: 'app-transfer-create',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, BeneficiarySelectorComponent],
   templateUrl: './transfer-create.component.html',
   styleUrl: './transfer-create.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -246,4 +248,10 @@ export class TransferCreateComponent implements OnInit {
     endDate?.updateValueAndValidity({ emitEvent: false });
   }
 
+  onBeneficiarySelected(beneficiary: Beneficiary) {
+    this.transferForm.patchValue({
+      toAccountNumber: beneficiary.accountNumber,
+      recipientName: beneficiary.name
+    });
+  }
 }

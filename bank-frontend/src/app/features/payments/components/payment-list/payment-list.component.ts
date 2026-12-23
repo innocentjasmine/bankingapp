@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { PaymentApiService, GetAllPaymentsParams } from '../../services/payment-api.service';
+import { PaymentApiService } from '../../services/payment-api.service';
 import { Pageable, PagePaymentResponse, PaymentResponse } from '@core/models';
 
 @Component({
@@ -33,15 +33,11 @@ export class PaymentListComponent implements OnInit {
         this.isLoading.set(true);
         this.error.set(null);
 
-        const params: GetAllPaymentsParams = {
-            pageable: this.pageable(),
-        };
-
         this.paymentApi
-            .getAllPayments(params)
+            .getAllPayments({ pageable: this.pageable() })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: (response) => {
+                next: (response: PagePaymentResponse) => {
                     this.payments.set(response.content ?? []);
                     this.pagination.set(response);
                     this.isLoading.set(false);

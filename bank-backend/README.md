@@ -1,316 +1,168 @@
 # Banking Application Backend
 
 ![Java](https://img.shields.io/badge/Java-17%2B-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.x-green)
-![Spring Security](https://img.shields.io/badge/Spring%20Security-7.x-blue)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-blue)
-![Redis](https://img.shields.io/badge/Redis-7%2B-red)
-![JWT](https://img.shields.io/badge/JWT-Auth-orange)
-![Maven](https://img.shields.io/badge/Maven-3.8%2B-red)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.2-green)
+![Spring Security](https://img.shields.io/badge/Spring%20Security-7.0.2-blue)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)
+![JWT](https://img.shields.io/badge/JWT-JJWT%200.12.3-orange)
+![Maven](https://img.shields.io/badge/Maven%20Wrapper-3.9.12-red)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-A comprehensive, production-ready banking backend service built with Spring Boot 4. Provides complete RESTful APIs for modern banking operations including user management, accounts, cards, transfers, transactions, and payments with full audit logging.
+A Spring Boot 4 backend REST API for a **learning/portfolio banking application** covering user management, accounts, transactions, transfers, simulated bill payments, cards, and activity logging.
+
+> **Status Note:** This service is **not production-ready**. External transfers, bill payments, and card issuance are simulated locally without external clearing or payment-provider confirmation. Open P0/P1/P2 findings are tracked in [GitHub Issues](https://github.com/mhnuk2007/bankingapp/issues).
 
 ## 📋 Table of Contents
 
 - [Overview](#overview)
-- [Features](#features)
+- [Capability Status](#capability-status)
 - [Architecture](#architecture)
 - [Modules](#modules)
-  - [User Management](#user-management)
-  - [Account Management](#account-management)
-  - [Transaction Service](#transaction-service)
-  - [Transfer Service](#transfer-service)
-  - [Payment Service](#payment-service)
-  - [Card Management](#card-management)
 - [Security](#security)
-- [Activity Logging](#activity-logging)
 - [Database Schema](#database-schema)
 - [API Documentation](#api-documentation)
 - [Getting Started](#getting-started)
 - [Testing](#testing)
 - [Technology Stack](#technology-stack)
-- [Project Statistics](#project-statistics)
 - [Author](#author)
 
 ## 🎯 Overview
 
-The Banking Application Backend is a robust, secure, and scalable system designed to handle comprehensive banking operations. Built with enterprise-grade architecture, it provides 115+ RESTful API endpoints covering all aspects of digital banking.
+The backend is a **feature-packaged Spring MVC monolith** using Java record DTOs, constructor injection, Spring Data JPA, and service-level `@Transactional` boundaries.
 
-### Key Highlights
+At baseline commit `7ac86de`, **7 registered REST controllers** expose **115 active API operations** across `/api/v1/**`. *(An additional `BeneficiaryController` is present in the local working tree if uncommitted.)*
 
-✅ **115+ API Endpoints** across 6 core modules  
-✅ **Complete Audit Trail** with IP and User Agent tracking  
-✅ **40+ Activity Types** logged for compliance  
-✅ **16 Database Tables** with full relational integrity  
-✅ **JWT Authentication** with MFA support  
-✅ **Real-time Processing** for all transactions  
-✅ **Production-Ready** with comprehensive error handling  
+## 📊 Capability Status
 
-## 🚀 Features
-
-### Core Banking Features
-- 👤 **User Management** - Registration, authentication, profile, MFA
-- 💰 **Account Management** - Multiple accounts, balance tracking, statements
-- 💳 **Card Services** - Debit/Credit/Prepaid cards with full controls
-- 💸 **Transfers** - Internal, external, scheduled, and recurring
-- 📊 **Transactions** - Deposits, withdrawals, search, analytics
-- 🧾 **Payments** - Bills, utilities, merchants, saved billers
-
-### Advanced Features
-- 🔐 **Multi-Factor Authentication** (Email OTP)
-- 📧 **Notification System** (Real-time alerts via RabbitMQ)
-- 📈 **Statistics & Analytics** (Account, transaction, transfer stats)
-- 📄 **Statement Generation** (PDF/CSV export)
-- 🔄 **Recurring Operations** (Transfers, payments)
-- 🛡️ **Activity Logging** (Complete audit trail)
-- 💱 **Multi-Currency Support** (Ready for expansion)
-- ⚡ **Real-time Balance Updates**
+| Module / Feature | Status | Notes |
+| :--- | :--- | :--- |
+| User auth, JWT, email-OTP MFA, profile, notifications | **Implemented** | Hardening tracked in `#12`, `#13`, `#14`, `#15`. |
+| Accounts (`SAVINGS`, `CHECKING`, `BUSINESS`, `STUDENT`, `INVESTMENT`), freeze/unfreeze, close, primary | **Implemented** | Lifecycle & currency fixes tracked in `#9`, `#10`, `#18`. |
+| Deposits, withdrawals, internal transfers | **Implemented** | Scale guard, idempotency, and locking tracked in `#4–#8`. |
+| External transfers & bill/utility/merchant payments | **Simulated locally** | No external bank/provider settlement (`#11`). |
+| Scheduled & recurring transfers/payments | **Storage only** | Create/list/cancel only; no execution worker (`#20`). |
+| Statements & exports | **Partial** | Text/CSV output; PDF rendering not implemented, Excel absent (`#16`, `#23`, `#24`). |
+| Disputes & activity logging | **Implemented (basic)** | Separate dispute case entity tracked in `#25`. |
+| Cards (request, activate, block, replace, limits, settings) | **Simulated locally** | PIN schema alignment & security fixes tracked in `#21`, `#22`, `#37`. |
+| Loans, EMI schedules, credit/overdraft accounts | **Planned** | Not implemented in this revision. |
 
 ## 🏗️ Architecture
 
-The application follows a **layered architecture** with clear separation of concerns:
-
-```
+```text
 ┌─────────────────────────────────────────┐
 │         Presentation Layer              │
-│  (Controllers - REST API Endpoints)     │
+│   (Controllers - REST API Endpoints)    │
 ├─────────────────────────────────────────┤
 │          Business Layer                 │
-│    (Services - Business Logic)          │
+│     (Services - Business Logic)         │
 ├─────────────────────────────────────────┤
 │         Data Access Layer               │
-│  (Repositories - JPA/Hibernate)         │
+│   (Repositories - Spring Data JPA)      │
 ├─────────────────────────────────────────┤
 │          Database Layer                 │
-│    (PostgreSQL/Redis)                   │
+│            (PostgreSQL 16)              │
 └─────────────────────────────────────────┘
 ```
 
 ### Package Structure
 
-```
+```text
 com.bank.bankbackend/
-├── auth/                   # Authentication & Authorization
-├── user/                   # User Management (18 endpoints)
-├── account/                # Account Management (17 endpoints)
-├── transaction/            # Transaction Processing (14 endpoints)
-├── transfer/               # Money Transfers (16 endpoints)
-├── payment/                # Bill & Utility Payments (19 endpoints)
-├── card/                   # Card Management (21 endpoints)
-├── security/               # Security Configuration & JWT
-├── config/                 # Application Configuration
-└── common/                 # Shared Utilities & Exceptions
+├── account/        # Account Management (17 endpoints)
+├── card/           # Card Management (21 endpoints)
+├── common/         # Shared Exceptions & Converters
+├── controller/     # Inactive HomeController (no @RestController)
+├── payment/        # Bill, Utility & Merchant Payments (19 endpoints)
+├── security/       # Spring Security, JWT, CORS, MFA
+├── transaction/    # Deposits, Withdrawals, History & Export (14 endpoints)
+├── transfer/       # Internal, External & Scheduled Transfers (16 endpoints)
+└── user/           # Auth (10 endpoints) & Profile/Notifications (18 endpoints)
 ```
 
 ## 📦 Modules
 
-### User Management
-**Endpoints:** 18 | **Controller:** `UserController`, `AuthController` | **Service:** `UserService`
-
-- **Features:** Registration, login, MFA, profile management, settings, notifications, activity logs.
-- **Activity Logged:** `PROFILE_UPDATED`, `PASSWORD_CHANGED`, `MFA_ENABLED`, `MFA_DISABLED`, `AVATAR_UPLOADED`, `AVATAR_REMOVED`, `SETTINGS_UPDATED`
-
----
-
-### Account Management
-**Endpoints:** 17 | **Controller:** `AccountController` | **Service:** `AccountService`
-
-- **Features:** Multi-account creation (SAVINGS, CHECKING, etc.), balance tracking, statements (PDF/CSV), freeze/unfreeze, primary account setting.
-- **Activity Logged:** `ACCOUNT_CREATED`, `ACCOUNT_UPDATED`, `ACCOUNT_CLOSED`, `ACCOUNT_FROZEN`, `ACCOUNT_UNFROZEN`, `PRIMARY_ACCOUNT_SET`
-
----
-
-### Transaction Service
-**Endpoints:** 14 | **Controller:** `TransactionController` | **Service:** `TransactionService`
-
-- **Features:** Deposits, withdrawals, advanced search, dispute resolution, transaction receipts, export.
-- **Activity Logged:** `DEPOSIT`, `WITHDRAWAL`, `TRANSACTION_CANCELLED`, `DISPUTE_RAISED`
-
----
-
-### Transfer Service
-**Endpoints:** 16 | **Controller:** `TransferController` | **Service:** `TransferService`
-
-- **Features:** Internal, external, scheduled, and recurring transfers with account verification and limit enforcement.
-- **Activity Logged:** `INTERNAL_TRANSFER`, `EXTERNAL_TRANSFER`, `TRANSFER_SCHEDULED`, `RECURRING_TRANSFER_CREATED`, `TRANSFER_CANCELLED`
-
----
-
-### Payment Service
-**Endpoints:** 19 | **Controller:** `PaymentController` | **Service:** `PaymentService`
-
-- **Features:** Bill, utility, and merchant payments; scheduled and recurring payments; saved biller management.
-- **Activity Logged:** `BILL_PAYMENT`, `UTILITY_PAYMENT`, `MERCHANT_PAYMENT`, `PAYMENT_SCHEDULED`, `BILLER_SAVED`, `BILLER_DELETED`
-
----
-
-### Card Management
-**Endpoints:** 21 | **Controller:** `CardController` | **Service:** `CardService`
-
-- **Features:** Full card lifecycle (request, activate, block, cancel), PIN management, limit controls, and transaction history.
-- **Activity Logged:** `CARD_REQUESTED`, `CARD_ACTIVATED`, `CARD_BLOCKED`, `CARD_REPORTED_LOST`, `CARD_PIN_CHANGED`, `CARD_LIMITS_UPDATED`
-
----
+- **Identity (`AuthController`, `AuthenticationService`)** — 10 endpoints: register, login, verify-otp, refresh, logout, forgot/reset password, verify/resend email, health.
+- **Users & Notifications (`UserController`, `UserService`)** — 18 endpoints: profile, password, settings, avatar upload/delete, activities, notifications, MFA setup/verify/disable, health.
+- **Accounts (`AccountController`, `AccountService`)** — 17 endpoints: CRUD, balance, balance history, statement/download, summary, primary selection, freeze/unfreeze, types, statistics, health.
+- **Transactions (`TransactionController`, `TransactionService`)** — 14 endpoints: list/filter, get, deposit, withdraw, search, receipt, categories, statistics, dispute, export, recent, pending, cancel, health.
+- **Transfers (`TransferController`, `TransferService`)** — 16 endpoints: internal, external, scheduled, recurring, list/get/pending, cancel, receipt, verify-account, statistics, limits, health.
+- **Payments (`PaymentController`, `PaymentService`)** — 19 endpoints: bills, utilities, merchants, scheduled, recurring, saved billers, cancel, receipt, statistics, categories, health.
+- **Cards (`CardController`, `CardService`)** — 21 endpoints: request, list/get, activate, block/unblock, report-lost, replace, change-pin, limits, transactions, statement, details, toggles, delete, statistics, types, health.
 
 ## 🔐 Security
 
-### Authentication & Authorization
-- **JWT (JSON Web Tokens)** for stateless authentication.
-- **Role-Based Access Control (RBAC)**: `USER` and `ADMIN` roles.
-- **Password & PIN Encryption** using BCrypt.
-
-### Multi-Factor Authentication (MFA)
-- Email-based OTP for sensitive operations.
-
-### Security Features
-- ✅ CORS & CSRF protection.
-- ✅ SQL injection prevention via JPA.
-- ✅ Ownership verification on all operations.
-
----
-
-## 📊 Activity Logging
-
-A complete audit trail is maintained for all significant user actions, logging the user ID, action type, description, IP address, user agent, and timestamp.
-
----
+- **Stateless JWT authentication** via `Authorization: Bearer <token>` headers (no cookies; CSRF disabled accordingly).
+- **BCrypt password hashing** via `BCryptPasswordEncoder`.
+- **Role-based access control:** `CUSTOMER` and `ADMIN` roles (`@EnableMethodSecurity`).
+- **MFA:** Email-based 6-digit OTP during login when enabled.
+- **CORS:** Configured in `CorsConfig.java` for `http://localhost:4200` and `http://127.0.0.1:4200` (externalization tracked in [#30](https://github.com/mhnuk2007/bankingapp/issues/30)).
+- **SQL injection defense:** Spring Data JPA / Criteria API parameterized queries.
+- **Known gaps tracked in Issues:** JWT refresh-token enforcement (`#12`), OTP brute-force lockout & persistent MFA state (`#13`), persistent token revocation & refresh rotation (`#14`), cross-customer authorization tests (`#15`), plaintext CVV (`#37`), scheduled transfer ownership check (`#31`).
 
 ## 🗄️ Database Schema
 
-### Core Tables (16)
-1. **users** & **user_settings**: Core user data and preferences.
-2. **accounts** & **balance_history**: Account details and balance changes.
-3. **transactions**: All financial transactions.
-4. **transfers** & **recurring_transfers**: One-time and recurring fund transfers.
-5. **payments**, **recurring_payments**, & **saved_billers**: Bill payment records.
-6. **cards** & **card_transactions**: Card details and associated transactions.
-7. **notifications** & **user_activities**: User alerts and audit logs.
-8. **password_reset_tokens** & **email_verification_tokens**: Security token storage.
+Bootstrap DDL lives in `db/init.sql` (14 tables), while `spring.jpa.hibernate.ddl-auto=update` creates/alters additional tables at startup (16 total). Migrating to a single versioned Flyway history with `ddl-auto=validate` is tracked in [#3](https://github.com/mhnuk2007/bankingapp/issues/3).
 
-*An ER diagram can be found at `docs/er-diagram.png`.*
-
----
+Core tables include:
+1. `users`, `user_settings`, `user_activities`, `notifications`
+2. `accounts`, `balance_history`
+3. `transactions`
+4. `transfers`, `recurring_transfers`
+5. `payments`, `recurring_payments`, `saved_billers`
+6. `cards`, `card_transactions`
+7. `password_reset_tokens`, `email_verification_tokens`
 
 ## 📚 API Documentation
 
-### OpenAPI/Swagger
-Access the interactive Swagger UI for live API testing:
-**URL:** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
-
-The complete API specification is also available in `openapi.json` in the `api-calls` directory.
-
-### DTO Overview
-Key Data Transfer Objects (DTOs) used in the API:
-
-| Module      | DTO Name               | Purpose                               |
-|-------------|------------------------|---------------------------------------|
-| User        | `RegisterRequest`      | Register a new user.                  |
-| User        | `LoginRequest`         | Authenticate and receive JWT.         |
-| User        | `UpdateProfileRequest` | Update user profile details.          |
-| Account     | `CreateAccountRequest` | Create a new bank account.            |
-| Transaction | `DepositRequest`       | Deposit funds into an account.        |
-| Transaction | `WithdrawRequest`      | Withdraw funds from an account.       |
-| Transfer    | `InternalTransferRequest`| Transfer between own accounts.        |
-| Transfer    | `ExternalTransferRequest`| Transfer to another user's account.   |
-| Payment     | `BillPaymentRequest`   | Pay a bill to a specified biller.     |
-| Card        | `CardRequestRequest`   | Request a new debit/credit card.      |
-| Card        | `ChangePinRequest`     | Change a card's PIN.                  |
-
-### Response Formats
-All API responses follow a consistent JSON structure.
-
-**Success Response (`2xx`)**
-```json
-{
-  "status": "SUCCESS",
-  "message": "Operation completed successfully.",
-  "data": { ... }
-}
-```
-
-**Error Response (`4xx`, `5xx`)**
-```json
-{
-  "status": "ERROR",
-  "message": "Invalid input provided.",
-  "errors": ["Field 'username' must not be empty."]
-}
-```
-
----
+- **Swagger UI:** `http://localhost:8080/swagger-ui/index.html`
+- **OpenAPI JSON:** `http://localhost:8080/v3/api-docs` (checked-in snapshot at `api-calls/openapi.json`).
+- **Known issue:** `pom.xml` currently pairs Spring Boot `4.0.2` with `springdoc 2.8.13` (upgrade to `3.0.x` tracked in [#28](https://github.com/mhnuk2007/bankingapp/issues/28)). Static OpenAPI snapshots currently list `200` for 16 endpoints that return `201` (`#29`).
+- **Error contract:** Standardizing all controllers onto `GlobalExceptionHandler` / `ProblemDetail` is tracked in [#26](https://github.com/mhnuk2007/bankingapp/issues/26).
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 - **Java 17+**
-- **Maven 3.8+**
-- **Database** (PostgreSQL 15+ and Redis 7+)
-- **SMTP Server** (or MailHog for testing)
+- **Maven 3.9+** (or included `./mvnw` wrapper — Maven `3.9.12`)
+- **PostgreSQL 16**
+- **SMTP server** (or MailHog on port `1025`)
 
-### Installation & Setup
+### Required Environment Variables
+Set these before running (see root `.env.example`):
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
+- `JWT_SECRET`, `JWT_EXPIRATION`, `JWT_REFRESH_EXPIRATION`
+- `APP_FRONTEND_URL`
+- Optional: `SERVER_PORT` (default `8080`), `SPRING_APPLICATION_NAME`, `LOG_SECURITY_LEVEL`, `LOG_APP_LEVEL`
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/mhnuk2007/bankingapp.git
-   cd bankingapp/bank-backend
-   ```
-
-2. **Configure Secrets:**
-   For security, it is recommended to use environment variables for secrets. Create a `.env` file in the root directory (see `.env.example`).
-   
-   Alternatively, update `src/main/resources/application.properties` directly for local development.
-
-3. **Build the project:**
-   ```bash
-   mvn clean install
-   ```
-
-4. **Run the application:**
-   ```bash
-   mvn spring-boot:run
-   ```
-   The API will be available at `http://localhost:8080`.
-
----
+### Build & Run
+```bash
+cd bank-backend
+./mvnw clean compile
+./mvnw spring-boot:run
+```
 
 ## 🧪 Testing
 
-Run unit and integration tests using Maven:
 ```bash
-mvn test
+cd bank-backend
+./mvnw test
 ```
-Tests are configured to run against an in-memory H2 database to avoid interfering with development data.
 
----
+> **Important:** Tests currently load `src/main/resources/application.properties` and **do not auto-isolate on H2**. Running `./mvnw test` requires a PostgreSQL 16 database, `APP_FRONTEND_URL`, and the required DB/JWT environment variables. Replacing this with isolated Testcontainers PostgreSQL tests is tracked in [#2](https://github.com/mhnuk2007/bankingapp/issues/2).
 
-## 🛠️ Technology Stack
+## 🛠️ Technology Stack (Actual Dependencies)
 
-- **Backend:** Spring Boot 4.0.x, Spring Framework 7.0.x
-- **Data:** Spring Data JPA, Hibernate
-- **Database:** PostgreSQL, Redis (Cache)
-- **Security:** Spring Security 7.x, JWT, BCrypt
-- **Utilities:** Lombok, MapStruct, Resilience4j
-- **Build:** Maven
-
----
-
-## 📊 Project Statistics
-
-- **115+ API Endpoints**
-- **6 Core Service Modules**
-- **90+ Java Files**
-- **16 Database Tables** & **16 Entities**
-- **50+ DTOs (Records)**
-- **40+ Logged Activity Types**
-
----
+- **Backend:** Spring Boot `4.0.2`, Spring Framework `7.0.3`, Spring MVC, Jakarta Validation
+- **Data:** Spring Data JPA `4.0.2`, Hibernate ORM `7.2.1.Final`, PostgreSQL JDBC `42.7.9`, HikariCP `7.0.2`
+- **Security:** Spring Security `7.0.2`, JJWT `0.12.3`, BCrypt
+- **Mail:** Spring Mail (MailHog in Docker Compose)
+- **Docs:** springdoc WebMVC UI `2.8.13` *(see `#28`)*
+- **Build & Test:** Maven Wrapper `3.9.12`, JUnit Jupiter `6.0.2`, H2 `2.4.240` (test scope only)
+- **Inactive/commented in `pom.xml`:** Redis, Flyway, Actuator.
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please open an issue or submit a pull request.
-
----
+Contributions are welcome! Please check open [GitHub Issues](https://github.com/mhnuk2007/bankingapp/issues) and submit a pull request.
 
 ## 📝 License
 

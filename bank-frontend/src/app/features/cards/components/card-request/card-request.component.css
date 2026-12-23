@@ -1,0 +1,4 @@
+/* Standard Tailwind utility usage is sufficient here. */
+:host {
+    display: block;
+}

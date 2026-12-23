@@ -1,24 +1,48 @@
-export interface CardResponse {
+import { Account } from './account.model';
+
+export type CardType = 'DEBIT' | 'CREDIT' | 'PREPAID';
+export type CardStatus = 'ACTIVE' | 'BLOCKED' | 'INACTIVE' | 'PENDING';
+
+export interface Card {
     id: number;
     accountId: number;
-    cardType: string;
+    cardType: CardType;
     maskedCardNumber: string;
     cardholderName: string;
     expiryDate: string;
-    status: string;
+    status: CardStatus;
     createdAt: string;
 }
 
-export interface CardDetailsResponse {
-    id: number;
-    maskedCardNumber: string;
-    cardholderName: string;
-    expiryDate: string;
-    cardType: string;
-    status: string;
-    onlineTransactionsEnabled: boolean;
-    contactlessEnabled: boolean;
-    internationalEnabled: boolean;
+export interface CardRequestRequest {
+    accountId: number;
+    cardType: CardType;
+}
+
+export interface ActivateCardRequest {
+    cvv: string; // 3 digits
+    temporaryPin: string; // 4 digits
+    newPin: string; // 4 digits
+}
+
+export interface ChangePinRequest {
+    currentPin: string; // 4 digits
+    newPin: string; // 4 digits
+    confirmPin: string; // 4 digits
+}
+
+export interface SetCardLimitsRequest {
+    dailyLimit: number;
+    monthlyLimit: number;
+    atmLimit: number;
+    posLimit: number;
+}
+
+export interface CardLimitsResponse {
+    dailyLimit: number;
+    monthlyLimit: number;
+    atmLimit: number;
+    posLimit: number;
 }
 
 export interface CardTransactionResponse {
@@ -41,11 +65,16 @@ export interface CardStatementResponse {
     currency: string;
 }
 
-export interface CardLimitsResponse {
-    dailyLimit: number;
-    monthlyLimit: number;
-    atmLimit: number;
-    posLimit: number;
+export interface CardDetailsResponse {
+    id: number;
+    maskedCardNumber: string;
+    cardholderName: string;
+    expiryDate: string;
+    cardType: string;
+    status: string;
+    onlineTransactionsEnabled: boolean;
+    contactlessEnabled: boolean;
+    internationalEnabled: boolean;
 }
 
 export interface CardStatisticsResponse {
@@ -58,85 +87,4 @@ export interface CardStatisticsResponse {
 
 export interface CardTypesResponse {
     types: string[];
-}
-
-export interface CardRequestRequest {
-    accountId: number;
-    cardType: string;
-}
-
-export interface ActivateCardRequest {
-    cvv: string;
-    pin: string;
-}
-
-export interface ChangePinRequest {
-    currentPin: string;
-    newPin: string;
-    confirmPin: string;
-}
-
-export interface SetCardLimitsRequest {
-    dailyLimit: number;
-    monthlyLimit: number;
-    atmLimit: number;
-    posLimit: number;
-}
-
-export interface PageCardResponse {
-    totalElements: number;
-    totalPages: number;
-    size: number;
-    content: CardResponse[];
-    number: number;
-    sort: {
-        empty: boolean;
-        sorted: boolean;
-        unsorted: boolean;
-    };
-    first: boolean;
-    last: boolean;
-    numberOfElements: number;
-    pageable: {
-        offset: number;
-        sort: {
-            empty: boolean;
-            sorted: boolean;
-            unsorted: boolean;
-        };
-        paged: boolean;
-        pageNumber: number;
-        pageSize: number;
-        unpaged: boolean;
-    };
-    empty: boolean;
-}
-
-export interface PageCardTransactionResponse {
-    totalElements: number;
-    totalPages: number;
-    size: number;
-    content: CardTransactionResponse[];
-    number: number;
-    sort: {
-        empty: boolean;
-        sorted: boolean;
-        unsorted: boolean;
-    };
-    first: boolean;
-    last: boolean;
-    numberOfElements: number;
-    pageable: {
-        offset: number;
-        sort: {
-            empty: boolean;
-            sorted: boolean;
-            unsorted: boolean;
-        };
-        paged: boolean;
-        pageNumber: number;
-        pageSize: number;
-        unpaged: boolean;
-    };
-    empty: boolean;
 }

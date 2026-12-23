@@ -1,164 +1,149 @@
-# Enterprise Banking Application
+# Banking Application
 
-This is a comprehensive, full-stack enterprise banking solution. It features a robust Spring Boot 4 backend with a Microservices-ready architecture and a modern Angular 21 frontend utilizing Signals for state management. The project demonstrates a complete banking workflow including 2FA security, detailed transaction auditing, and real-time notifications.
+A full-stack banking application built with a **Spring Boot 4.0 / Java 17** backend and an **Angular 21** frontend. It demonstrates core digital banking workflows including JWT authentication with email-OTP MFA, account management, transactions, transfers, simulated bill payments, card management, and activity logging.
+
+> **Status Note:** This repository is a **learning / portfolio project** and is **not production-ready**. External settlement, bill payments, and card issuance are simulated locally, and open P0/P1 issues are tracked in [GitHub Issues](https://github.com/mhnuk2007/bankingapp/issues) (`P0 — Financial and release blockers`, `P1 — Product correctness`, `P2 — Reliability and maintenance`).
 
 ## 📂 Project Structure
 
+```text
+bankingapp/
+├── bank-backend/         # Spring Boot 4.0.2 / Java 17 REST API
+├── bank-frontend/        # Angular 21 / Tailwind CSS 4 client
+├── db/init.sql           # PostgreSQL bootstrap schema and demo data
+├── docker-compose.yml    # Docker Compose (Postgres 16, MailHog, Backend, Frontend)
+├── .env.example          # Environment variables template
+└── README.md             # Project documentation
 ```
-banking-app/
-├── bank-backend/         # Spring Boot 4.0 / Java 17 API
-├── bank-frontend/        # Angular 21 / Tailwind CSS Client
-├── docker-compose.yml    # Docker Compose Configuration
-├── .env.example          # Environment Variables Example
-└── README.md             # Project Documentation
-```
 
-## 🚀 Technology Stack
+## 🚀 Technology Stack (Actual Versions)
 
-### Backend (bank-backend)
-*   **Framework**: Spring Boot 4.0 / Spring Framework 7.0
-*   **Language**: Java 17 (LTS)
-*   **Database**: PostgreSQL 15+ (Primary), Redis (Cache)
-*   **Security**: Spring Security 7.x, JWT (JJWT 0.12.5), 2FA
-*   **Messaging**: RabbitMQ (Spring AMQP)
-*   **Tools**: Lombok, MapStruct, Liquibase, Resilience4j, Micrometer, SpringDoc OpenAPI
+### Backend (`bank-backend`)
+* **Framework:** Spring Boot `4.0.2` / Spring Framework `7.0.3` (Spring MVC, Jakarta Validation)
+* **Language:** Java `17` (LTS)
+* **Persistence:** Spring Data JPA `4.0.2`, Hibernate ORM `7.2.1.Final`, PostgreSQL `16` (JDBC `42.7.9`), HikariCP `7.0.2`
+* **Security:** Spring Security `7.0.2`, JWT (`JJWT 0.12.3`), BCrypt
+* **Email:** Spring Mail (MailHog in Docker Compose)
+* **API Docs:** springdoc WebMVC UI `2.8.13` *(tracked in [#28](https://github.com/mhnuk2007/bankingapp/issues/28) to align with Boot 4.0.x → `3.0.x`)*
+* **Build & Test:** Maven Wrapper `3.9.12` (Docker uses `3.9.4`), JUnit Jupiter `6.0.2`, H2 `2.4.240` (test scope only)
 
-### Frontend (bank-frontend)
-*   **Framework**: Angular 21 (Standalone Components)
-*   **State Management**: Angular Signals, RxJS
-*   **Styling**: Tailwind CSS 4.x, Angular Material
-*   **Features**: Reactive Forms with Signals, Dark Mode, Responsive Dashboard
+*Note: Redis, Flyway, and Actuator are currently commented out in `bank-backend/pom.xml`. RabbitMQ, MapStruct, Liquibase, and Resilience4j are not active dependencies in this revision.*
 
-## ✨ Key Features
+### Frontend (`bank-frontend`)
+* **Framework:** Angular `^21.0.0` (Standalone Components)
+* **State Management:** Angular Signals, RxJS `~7.8.0`
+* **Language:** TypeScript `~5.9.2`
+* **Styling:** Tailwind CSS `^4.1.12`
 
-### 🔐 Authentication & Security:
-*   User Registration & Login with JWT.
-*   Two-Factor Authentication (2FA) using QR codes.
-*   Role-based access control (Admin/Customer).
+## 📊 Capability Matrix
 
-### 💰 Account Management:
-*   Savings, Checking, and Credit accounts.
-*   Real-time balance updates and overdraft limits.
-
-### 💸 Fund Transfers:
-*   Internal transfers between own accounts.
-*   External transfers to beneficiaries.
-*   Scheduled/Standing instructions.
-
-### 📊 Transaction History:
-*   Detailed statements with filtering (Date, Amount, Type).
-*   PDF/Excel export capabilities.
-
-### 💳 Card & Loan Management:
-*   Request new cards, block cards, set limits.
-*   Apply for loans and view EMI schedules.
-
-### 🔔 Notifications:
-*   Email and SMS alerts via RabbitMQ async processing.
-
-### 🛡️ Audit & Monitoring:
-*   Comprehensive audit logging for all sensitive actions.
-*   Prometheus metrics and Actuator health checks.
+| Capability | Status | Notes |
+| :--- | :--- | :--- |
+| Registration, login, JWT auth, email-OTP MFA, password reset | **Implemented** | Hardening tracked in `#12`, `#13`, `#14`, `#15` (Bearer-header auth; CSRF disabled). |
+| Accounts (`SAVINGS`, `CHECKING`, `BUSINESS`, `STUDENT`, `INVESTMENT`), balance, freeze/unfreeze, close, primary selection | **Implemented** | Lifecycle & currency fixes tracked in `#9`, `#10`, `#18`. |
+| Deposits, withdrawals, internal transfers | **Implemented** | Exact decimal guard, idempotency, and lock ordering tracked in `#4–#8`. |
+| External transfers & bill/utility/merchant payments | **Simulated locally** | Local DB postings only — no clearing/payment-provider settlement (`#11`). |
+| Scheduled & recurring transfers/payments | **Storage only** | Create, list, and cancel endpoints exist; no due-item execution worker yet (`#20`). |
+| Statements & transaction exports | **Partial** | DTOs and text/CSV output; real PDF renderer not yet integrated, Excel not implemented (`#16`, `#23`, `#24`). |
+| Disputes & activity logging | **Implemented (basic)** | Dedicated dispute table refactor tracked in `#25`. |
+| Card management (request, activate, block, replace, limits, settings) | **Simulated locally** | PIN schema alignment & security fixes tracked in `#21`, `#22`, `#37`. |
+| Loans, EMI schedules, credit/overdraft accounts | **Planned** | Not present in this revision. |
+| Flyway migrations, CI pipeline, Actuator readiness | **Planned** | Tracked in `#3`, `#35`. |
 
 ## 🛠️ Getting Started
 
 ### Prerequisites
-*   Java: JDK 17+
-*   Node.js: Version 20+
-*   Maven: 3.8+
-*   Database: PostgreSQL 15+ and Redis 7+
-*   Infrastructure: Docker & Docker Compose (Recommended)
+* **Java:** JDK 17+
+* **Node.js:** 20+
+* **Maven:** 3.9+ (or use `./mvnw` inside `bank-backend`)
+* **Database:** PostgreSQL 16 (or Docker Compose)
+* **Email testing:** MailHog (included in Docker Compose)
 
-### 🐳 Quick Start (Docker)
-The easiest way to run the full stack (DB, Redis, RabbitMQ, Backend, Frontend) is via Docker Compose.
+### 🐳 Quick Start (Docker Compose)
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/mhnuk2007/bankingapp.git
-    cd bankingapp
-    ```
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/mhnuk2007/bankingapp.git
+   cd bankingapp
+   ```
 
-2.  **Configure Environment Variables:**
-    Copy the example environment file to `.env`:
-    ```bash
-    cp .env.example .env
-    ```
-    *Note: You can adjust the settings in `.env` if needed, but the defaults should work out of the box.*
+2. **Configure environment variables:**
+   ```bash
+   cp .env.example .env
+   ```
+   Review and adjust `.env` values as needed (never commit real secrets).
 
-3.  **Start the services:**
-    ```bash
-    docker-compose up -d --build
-    ```
-    *Note: If you encounter database errors, try running `docker-compose down -v` first to clear any old volumes.*
+3. **Start the services:**
+   ```bash
+   docker compose up -d --build
+   ```
 
-4.  **Access the application:**
-    *   **Frontend:** `http://localhost:4200`
-    *   **Backend API:** `http://localhost:8080/api/v1`
-    *   **Swagger Docs:** `http://localhost:8080/swagger-ui.html`
-    *   **MailHog (Email Testing):** `http://localhost:8025`
+   > **⚠️ Data-loss warning:** Running `docker compose down -v` **permanently deletes** named Docker volumes including all PostgreSQL database data. Use it only to reset a disposable local database after checking logs first (`docker compose logs -f`).
+
+4. **Access the application:**
+   * **Frontend:** `http://localhost:4200`
+   * **Backend API:** `http://localhost:8080/api/v1`
+   * **Swagger UI:** `http://localhost:8080/swagger-ui/index.html` *(see [#28](https://github.com/mhnuk2007/bankingapp/issues/28))*
+   * **MailHog (Email Testing):** `http://localhost:8025`
 
 ### 💻 Manual Setup
 
-#### 1. Backend Setup
-Navigate to the backend directory:
+#### 1. Backend (`bank-backend`)
 ```bash
 cd bank-backend
+./mvnw clean compile
+./mvnw spring-boot:run
 ```
+Ensure PostgreSQL and MailHog (or an SMTP server) are running and required environment variables are set.
 
-Configure database connection in `src/main/resources/application.properties` (if not using defaults).
-Build the project:
-```bash
-mvn clean install
-```
-
-Run the application:
-```bash
-mvn spring-boot:run
-```
-
-#### 2. Frontend Setup
-Navigate to the frontend directory:
+#### 2. Frontend (`bank-frontend`)
 ```bash
 cd bank-frontend
-```
-
-Install dependencies:
-```bash
 npm install
+npx ng serve
 ```
-
-Start the development server:
-```bash
-ng serve
-```
-
-Open browser at `http://localhost:4200/`.
+Open `http://localhost:4200/`.
 
 ## ⚙️ Configuration
-The application is configured via environment variables. See `.env.example` for all available options.
 
-| Variable | Description | Default |
+See `.env.example` for all template variables.
+
+| Variable | Description | Notes |
 | :--- | :--- | :--- |
-| `SERVER_PORT` | Backend Port | `8080` |
-| `DB_URL` | Database Connection URL | `jdbc:postgresql://db:5432/bankappdb` |
-| `DB_USERNAME` | Database Username | `postgres` |
-| `DB_PASSWORD` | Database Password | `postgres` |
-| `APP_FRONTEND_URL` | Frontend URL (for CORS) | `http://localhost:4200` |
+| `SERVER_PORT` | Backend HTTP port | Default `8080` |
+| `SPRING_APPLICATION_NAME` | Application name | Default `bank-backend` |
+| `DB_URL` | PostgreSQL JDBC URL | Required (e.g., `jdbc:postgresql://localhost:5432/bankappdb`) |
+| `DB_USERNAME` | Database username | Required |
+| `DB_PASSWORD` | Database password | Required |
+| `JWT_SECRET` | Base64-encoded HMAC secret | Required |
+| `JWT_EXPIRATION` | Access token TTL (ms) | Required |
+| `JWT_REFRESH_EXPIRATION` | Refresh token TTL (ms) | Required |
+| `APP_FRONTEND_URL` | Frontend URL used in email links | Required |
+| `LOG_SECURITY_LEVEL` | Spring Security log level | Default `INFO` |
+| `LOG_APP_LEVEL` | Application log level | Default `INFO` |
 
 ## 🧪 Testing
 
-Backend: Run unit and integration tests using JUnit 5.
-```bash
-mvn test
-```
+The backend currently includes two tests (`BankBackendApplicationTests` and `ConcurrencyTest`). **Tests are not automatically isolated on H2** — they load `application.properties` and require PostgreSQL, `APP_FRONTEND_URL`, and DB/JWT environment variables (reproducible Testcontainers setup is tracked in [#2](https://github.com/mhnuk2007/bankingapp/issues/2)).
 
-Frontend: Run unit tests using Jest/Karma.
 ```bash
+# Backend
+cd bank-backend
+./mvnw test
+
+# Frontend
+cd bank-frontend
 npm test
 ```
 
+## 🔐 Security Notes
+* Authentication is **stateless JWT via `Authorization: Bearer` headers** (not cookies), which is why CSRF protection is disabled.
+* Password hashing uses **BCrypt**.
+* CORS currently allows `http://localhost:4200` and `http://127.0.0.1:4200` (externalization tracked in [#30](https://github.com/mhnuk2007/bankingapp/issues/30)).
+* See open security issues (`area: security`) in [GitHub Issues](https://github.com/mhnuk2007/bankingapp/issues) before any real-data deployment.
+
 ## 🤝 Contributing
-Contributions are welcome! Please fork the repository and create a pull request for any features or bug fixes.
+Contributions are welcome! Please check open issues first, fork the repository, and submit a pull request for any bug fix or enhancement.
 
 ## 📄 License
 This project is open-source and available under the MIT License.
